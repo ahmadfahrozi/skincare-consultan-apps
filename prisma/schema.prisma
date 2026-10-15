@@ -1,0 +1,117 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Brand {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  logoUrl   String?   @map("logo_url")
+  products  Product[]
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@map("brands")
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("categories")
+}
+
+model Ingredient {
+  id          String              @id @default(uuid())
+  name        String              @unique
+  description String?
+  products    ProductIngredient[]
+  benefits    IngredientBenefit[]
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+
+  @@map("ingredients")
+}
+
+model Benefit {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  ingredients IngredientBenefit[]
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  @@map("benefits")
+}
+
+model Product {
+  id             String   @id @default(uuid())
+  barcode        String?  @unique
+  name           String
+  description    String?  @db.Text
+  size           String?
+  price          Decimal? @db.Decimal(10, 2)
+  imageUrl       String?  @map("image_url")
+  purchaseUrl    String?  @map("purchase_url")
+  skinTypes      String[] @map("skin_types")
+  
+  // BPOM Fields
+  bpomNumber     String?  @map("bpom_number")
+  bpomStatus     String   @default("unverified") @map("bpom_status") 
+  bpomUrl        String?  @map("bpom_url")
+  bpomVerifiedAt DateTime? @map("bpom_verified_at")
+
+  // Relations
+  brandId        String   @map("brand_id")
+  brand          Brand    @relation(fields: [brandId], references: [id])
+  
+  categoryId     String   @map("category_id")
+  category       Category @relation(fields: [categoryId], references: [id])
+  
+  ingredients    ProductIngredient[]
+
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("products")
+}
+
+model ProductIngredient {
+  productId    String     @map("product_id")
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ingredientId String     @map("ingredient_id")
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  
+  @@id([productId, ingredientId])
+  @@map("product_ingredients")
+}
+
+
+model IngredientBenefit {
+  ingredientId String     @map("ingredient_id")
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  benefitId    String     @map("benefit_id")
+  benefit      Benefit    @relation(fields: [benefitId], references: [id], onDelete: Cascade)
+  
+  @@id([ingredientId, benefitId])
+  @@map("ingredient_benefits")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("user")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("users")
+}
