@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const limitParam = searchParams.get('limit');
@@ -14,7 +18,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ data: categories });
     }
 
-    const page = parseInt(searchParams.get('page') || '1');
+    const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = 10;
     const skip = (page - 1) * limit;
 
@@ -35,35 +39,42 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(total / limit)
     });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch categories' }, { status: 500 });
+    console.error('Failed to fetch categories:', error);
+    return NextResponse.json({ error: 'Gagal mengambil data kategori' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { name, description } = await request.json();
 
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return NextResponse.json({ error: 'Nama kategori wajib diisi' }, { status: 400 });
     }
 
+    const trimmedName = name.trim();
+
     const exists = await prisma.category.findUnique({
-      where: { name: name.trim() }
+      where: { name: trimmedName }
     });
 
     if (exists) {
-      return NextResponse.json({ error: 'Category with this name already exists' }, { status: 400 });
+      return NextResponse.json({ error: 'Kategori dengan nama ini sudah terdaftar' }, { status: 400 });
     }
 
     const category = await prisma.category.create({
       data: {
-        name: name.trim(),
-        description: description || null
+        name: trimmedName,
+        description: description ? String(description).trim() : null
       }
     });
 
     return NextResponse.json(category, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to create category' }, { status: 500 });
+    console.error('Failed to create category:', error);
+    return NextResponse.json({ error: 'Gagal menambahkan kategori baru' }, { status: 500 });
   }
 }

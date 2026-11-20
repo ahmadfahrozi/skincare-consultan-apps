@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { rows, newIngredientsConfig = {} } = await request.json();
 

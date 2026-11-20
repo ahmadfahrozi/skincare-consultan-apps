@@ -8,7 +8,7 @@ export async function GET(
   try {
     const { barcode } = await params;
 
-    if (!barcode) {
+    if (!barcode || !barcode.trim()) {
       return NextResponse.json(
         { error: 'Barcode parameter is required' },
         { status: 400 }
@@ -17,19 +17,22 @@ export async function GET(
 
     const product = await prisma.product.findUnique({
       where: {
-        barcode: barcode,
+        barcode: barcode.trim(),
       },
       include: {
         brand: true,
         category: true,
         ingredients: {
           include: {
-            ingredient: true,
-          },
-        },
-        benefits: {
-          include: {
-            benefit: true,
+            ingredient: {
+              include: {
+                benefits: {
+                  include: {
+                    benefit: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -37,16 +40,42 @@ export async function GET(
 
     if (!product) {
       return NextResponse.json(
-        { error: 'Product not found' },
+        { error: 'Produk tidak ditemukan' },
         { status: 404 }
       );
     }
 
-    // Format the response to be cleaner
+    // Derivasi benefit dari ingredients secara unik
+    const benefitMap = new Map<string, { id: string; name: string; description: string | null }>();
+    product.ingredients.forEach((pi) => {
+      pi.ingredient?.benefits?.forEach((ib) => {
+        if (ib.benefit) {
+          benefitMap.set(ib.benefit.id, ib.benefit);
+        }
+      });
+    });
+
+    // Format response agar bersih dan konsisten
     const formattedProduct = {
-      ...product,
+      id: product.id,
+      name: product.name,
+      barcode: product.barcode,
+      description: product.description,
+      size: product.size,
+      price: product.price,
+      imageUrl: product.imageUrl,
+      purchaseUrl: product.purchaseUrl,
+      skinTypes: product.skinTypes,
+      bpomStatus: product.bpomStatus,
+      bpomNumber: product.bpomNumber,
+      bpomUrl: product.bpomUrl,
+      bpomVerifiedAt: product.bpomVerifiedAt,
+      brand: product.brand,
+      category: product.category,
       ingredients: product.ingredients.map((pi) => pi.ingredient),
-      benefits: product.benefits.map((pb) => pb.benefit),
+      benefits: Array.from(benefitMap.values()),
+      createdAt: product.createdAt,
+      updatedAt: product.updatedAt,
     };
 
     return NextResponse.json({

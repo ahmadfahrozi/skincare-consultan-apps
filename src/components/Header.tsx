@@ -4,24 +4,40 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
+export interface HeaderUser {
+  id: string;
+  username: string;
+  role: 'admin' | 'user';
+  email?: string | null;
+  name?: string | null;
+}
+
+interface HeaderProps {
+  user?: HeaderUser | null;
+  isLoggedIn?: boolean;
+}
+
+export default function Header({ user, isLoggedIn: initialIsLoggedIn = false }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
+  const isLoggedIn = !!user || initialIsLoggedIn;
+  const isAdmin = user?.role === 'admin';
+
   const navLinks = [
     { name: 'Home', href: '/' },
     { name: 'Products', href: '/products' },
+    { name: 'Skin Check', href: '/skin-analysis' },
     { name: 'Verify Product', href: '/verify' },
   ];
 
   const comingSoonLinks = [
-    { name: 'Skin Check', href: '#' },
-    { name: 'AI Consultant', href: '#' },
+    { name: 'My Routine', href: '#' },
   ];
 
   const handleLogout = async () => {
-    if (!confirm('Yakin ingin logout dari Admin Panel?')) return;
+    if (!confirm('Yakin ingin keluar dari akun Anda?')) return;
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
       router.push('/');
@@ -79,18 +95,43 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
         {/* Desktop Actions */}
         <div className="hidden md:flex items-center gap-3">
           {isLoggedIn ? (
-            <>
-              <Link href="/admin/dashboard" className="text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors">
-                Admin Panel
+            <div className="flex items-center gap-3">
+              {isAdmin && (
+                <Link href="/admin/dashboard" className="text-sm font-semibold text-gray-700 bg-gray-100 px-4 py-2 rounded-full hover:bg-gray-200 transition-colors">
+                  Admin Panel
+                </Link>
+              )}
+              <Link
+                href="/profile"
+                className="text-sm font-semibold text-gray-700 hover:text-gray-900 flex items-center gap-2 px-3 py-1.5 rounded-full hover:bg-gray-50 transition-colors"
+              >
+                <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs uppercase">
+                  {(user?.name || user?.username || 'U')[0]}
+                </div>
+                <span>{user?.name || user?.username || 'Akun'}</span>
               </Link>
-              <button onClick={handleLogout} className="text-sm font-semibold text-white bg-red-600 px-5 py-2.5 rounded-full hover:bg-red-700 transition-all shadow-sm">
+              <button 
+                onClick={handleLogout} 
+                className="text-sm font-semibold text-white bg-red-600 px-4 py-2 rounded-full hover:bg-red-700 transition-all shadow-sm"
+              >
                 Logout
               </button>
-            </>
+            </div>
           ) : (
-            <Link href="/admin/login" className="text-sm font-semibold text-gray-700 bg-white border border-gray-200 px-5 py-2.5 rounded-full hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm">
-              Login
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link 
+                href="/login" 
+                className="text-sm font-semibold text-gray-700 hover:text-gray-900 px-4 py-2 rounded-full hover:bg-gray-50 transition-all"
+              >
+                Masuk
+              </Link>
+              <Link 
+                href="/register" 
+                className="text-sm font-semibold text-white bg-gray-900 px-5 py-2.5 rounded-full hover:bg-gray-800 transition-all shadow-sm"
+              >
+                Daftar
+              </Link>
+            </div>
           )}
         </div>
 
@@ -145,17 +186,46 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
 
           {isLoggedIn ? (
             <div className="flex flex-col gap-2 mt-2">
-              <Link href="/admin/dashboard" onClick={() => setIsMobileMenuOpen(false)} className="w-full text-center text-base font-semibold text-gray-700 bg-gray-100 px-5 py-3 rounded-xl hover:bg-gray-200 transition-all">
-                Admin Panel
+              <Link 
+                href="/profile" 
+                onClick={() => setIsMobileMenuOpen(false)} 
+                className="w-full text-center text-base font-semibold text-gray-700 bg-gray-50 px-5 py-3 rounded-xl hover:bg-gray-100 transition-all"
+              >
+                Profil Saya ({user?.username})
               </Link>
-              <button onClick={() => { setIsMobileMenuOpen(false); handleLogout(); }} className="w-full text-center text-base font-semibold text-white bg-red-600 px-5 py-3 rounded-xl hover:bg-red-700 transition-all">
+              {isAdmin && (
+                <Link 
+                  href="/admin/dashboard" 
+                  onClick={() => setIsMobileMenuOpen(false)} 
+                  className="w-full text-center text-base font-semibold text-gray-700 bg-emerald-50 text-emerald-800 px-5 py-3 rounded-xl hover:bg-emerald-100 transition-all"
+                >
+                  Admin Panel
+                </Link>
+              )}
+              <button 
+                onClick={() => { setIsMobileMenuOpen(false); handleLogout(); }} 
+                className="w-full text-center text-base font-semibold text-white bg-red-600 px-5 py-3 rounded-xl hover:bg-red-700 transition-all"
+              >
                 Logout
               </button>
             </div>
           ) : (
-            <Link href="/admin/login" onClick={() => setIsMobileMenuOpen(false)} className="mt-2 w-full text-center text-base font-semibold text-gray-700 bg-white border border-gray-200 px-5 py-3 rounded-xl hover:bg-gray-50 transition-all shadow-sm block">
-              Login
-            </Link>
+            <div className="flex flex-col gap-2 mt-2">
+              <Link 
+                href="/login" 
+                onClick={() => setIsMobileMenuOpen(false)} 
+                className="w-full text-center text-base font-semibold text-gray-700 bg-white border border-gray-200 px-5 py-3 rounded-xl hover:bg-gray-50 transition-all shadow-sm block"
+              >
+                Masuk
+              </Link>
+              <Link 
+                href="/register" 
+                onClick={() => setIsMobileMenuOpen(false)} 
+                className="w-full text-center text-base font-semibold text-white bg-gray-900 px-5 py-3 rounded-xl hover:bg-gray-800 transition-all shadow-sm block"
+              >
+                Daftar Akun Baru
+              </Link>
+            </div>
           )}
         </div>
       )}

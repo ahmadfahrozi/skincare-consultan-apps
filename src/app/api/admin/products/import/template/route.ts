@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import * as xlsx from 'xlsx';
+import { requireAdmin } from '@/lib/auth';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     // Definisi header dan baris contoh
     const data = [
@@ -58,6 +62,6 @@ export async function GET() {
     });
   } catch (error) {
     console.error('Error generating template:', error);
-    return NextResponse.json({ error: 'Gagal membuat template Excel' }, { status: 500 });
+    return NextResponse.json({ error: 'Gagal menghasilkan template import' }, { status: 500 });
   }
 }

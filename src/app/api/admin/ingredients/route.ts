@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const limitParam = searchParams.get('limit');
@@ -21,7 +25,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ data: formatted });
     }
 
-    const page = parseInt(searchParams.get('page') || '1');
+    const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = 10;
     const skip = (page - 1) * limit;
 
@@ -55,34 +59,40 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(total / limit)
     });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch ingredients' }, { status: 500 });
+    console.error('Failed to fetch ingredients:', error);
+    return NextResponse.json({ error: 'Gagal mengambil data ingredient' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { name, description, benefitIds } = await request.json();
 
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return NextResponse.json({ error: 'Nama ingredient wajib diisi' }, { status: 400 });
     }
 
+    const trimmedName = name.trim();
+
     const exists = await prisma.ingredient.findUnique({
-      where: { name: name.trim() }
+      where: { name: trimmedName }
     });
 
     if (exists) {
-      return NextResponse.json({ error: 'Ingredient with this name already exists' }, { status: 400 });
+      return NextResponse.json({ error: 'Ingredient dengan nama ini sudah terdaftar' }, { status: 400 });
     }
 
-    // Create ingredient with nested benefits
+    // Buat ingredient beserta relasi benefits
     const ingredient = await prisma.ingredient.create({
       data: {
-        name: name.trim(),
-        description: description || null,
+        name: trimmedName,
+        description: description ? String(description).trim() : null,
         benefits: {
-          create: (benefitIds || []).map((id: string) => ({
-            benefit: { connect: { id } }
+          create: (benefitIds || []).map((bId: string) => ({
+            benefit: { connect: { id: bId } }
           }))
         }
       },
@@ -100,6 +110,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(formatted, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to create ingredient' }, { status: 500 });
+    console.error('Failed to create ingredient:', error);
+    return NextResponse.json({ error: 'Gagal menambahkan ingredient baru' }, { status: 500 });
   }
 }

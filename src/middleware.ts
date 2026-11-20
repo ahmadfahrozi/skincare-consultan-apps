@@ -1,25 +1,68 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { verifyToken } from './lib/auth';
+import { verifyToken, AUTH_COOKIE_NAME, LEGACY_ADMIN_COOKIE } from './lib/jwt';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Protect /admin routes
+  // 1. Proteksi endpoint API Admin: /api/admin/:path*
+  if (pathname.startsWith('/api/admin')) {
+    const token =
+      request.cookies.get(AUTH_COOKIE_NAME)?.value ||
+      request.cookies.get(LEGACY_ADMIN_COOKIE)?.value ||
+      request.headers.get('authorization')?.replace('Bearer ', '');
+
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Autentikasi diperlukan. Silakan masuk terlebih dahulu.' },
+        { status: 401 }
+      );
+    }
+
+    const payload = await verifyToken(token);
+    if (!payload) {
+      return NextResponse.json(
+        { error: 'Sesi tidak valid atau telah kedaluwarsa. Silakan masuk kembali.' },
+        { status: 401 }
+      );
+    }
+
+    if (payload.role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Akses ditolak. Fitur ini memerlukan hak akses administrator.' },
+        { status: 403 }
+      );
+    }
+
+    return NextResponse.next();
+  }
+
+  // 2. Proteksi Halaman Frontend Admin: /admin/:path*
   if (pathname.startsWith('/admin')) {
-    // Let the login page pass
+    // Lewatkan halaman login admin
     if (pathname === '/admin/login') {
+      // Jika user sudah login sebagai admin, redirect ke dashboard
+      const token =
+        request.cookies.get(AUTH_COOKIE_NAME)?.value ||
+        request.cookies.get(LEGACY_ADMIN_COOKIE)?.value;
+      if (token) {
+        const payload = await verifyToken(token);
+        if (payload && payload.role === 'admin') {
+          return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+        }
+      }
       return NextResponse.next();
     }
 
-    const sessionCookie = request.cookies.get('admin_session')?.value;
+    const token =
+      request.cookies.get(AUTH_COOKIE_NAME)?.value ||
+      request.cookies.get(LEGACY_ADMIN_COOKIE)?.value;
 
-    if (!sessionCookie) {
+    if (!token) {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    const payload = await verifyToken(sessionCookie);
-
+    const payload = await verifyToken(token);
     if (!payload || payload.role !== 'admin') {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
@@ -27,10 +70,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Any other route is public
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/admin/:path*']
+  matcher: ['/admin/:path*', '/api/admin/:path*'],
 };

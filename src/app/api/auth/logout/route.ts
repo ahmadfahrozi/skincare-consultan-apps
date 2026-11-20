@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { clearAuthCookies } from '@/lib/auth';
 
 export async function POST() {
-  const response = NextResponse.json({ success: true }, { status: 200 });
+  const response = NextResponse.json(
+    { success: true, message: 'Berhasil logout.' },
+    { status: 200 }
+  );
   
-  response.cookies.delete('admin_session');
+  clearAuthCookies(response);
   
   return response;
 }

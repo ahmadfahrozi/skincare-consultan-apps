@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Buffer } from 'buffer';
 import { prisma } from '@/lib/prisma';
 import * as xlsx from 'xlsx';
+import { requireAdmin } from '@/lib/auth';
 
 // Helper untuk fuzzy matching sederhana (Levenshtein distance)
 function getLevenshteinDistance(a: string, b: string): number {
@@ -61,6 +62,9 @@ function normalizeHeader(header: string): string {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;

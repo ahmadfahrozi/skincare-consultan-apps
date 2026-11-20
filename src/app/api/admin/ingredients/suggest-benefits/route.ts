@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { geminiClient, GEMINI_DEFAULT_MODEL } from '@/lib/ai/gemini';
+import { requireAdmin } from '@/lib/auth';
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const body = await request.json();
     const { ingredients } = body;
@@ -33,6 +37,7 @@ ATURAN PENTING:
 4. Anda HANYA boleh merespon dengan format JSON murni yang terstruktur seperti yang diminta. JANGAN bungkus dengan blockquote markdown (seperti \`\`\`json).
 5. Jangan mengubah ID yang diberikan, kembalikan persis ID yang diminta untuk setiap ingredient.`;
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ingredientsTextList = ingredients.map(
       (ing: any) => `- ID: ${ing.id}\n  Nama: ${ing.name}\n  Deskripsi: ${ing.description || 'Tidak ada spesifik'}`
     ).join('\n\n');
@@ -61,8 +66,8 @@ Berikan output JSON dengan struktur (pastikan key ini sama persis):
       config: {
         systemInstruction: systemInstruction,
         responseMimeType: "application/json",
-        maxOutputTokens: 8000, // Maksimal untuk mencegah JSON terpotong
-        temperature: 0.2, // agar konsisten dan tidak terlalu halusinasi
+        maxOutputTokens: 8000,
+        temperature: 0.2,
       }
     });
 
@@ -74,24 +79,22 @@ Berikan output JSON dengan struktur (pastikan key ini sama persis):
     let parsedResult;
     try {
       parsedResult = JSON.parse(textResponse);
-    } catch (err) {
+    } catch {
       throw new Error('Gagal melakukan parsing JSON dari Gemini');
     }
 
     return NextResponse.json({
       success: true,
-      data: parsedResult, // { results: [...] }
+      data: parsedResult,
       message: 'AI berhasil memberikan rekomendasi'
     });
     
-  } catch (error: any) {
-    // Gunakan error.message agar Next.js di Windows tidak crash saat mem-parsing objek Error
-    console.error("[AI Suggestion Bulk Error]:", error?.message || 'Unknown error');
+  } catch (error: unknown) {
+    console.error("[AI Suggestion Bulk Error]:", error);
     
-    // Kembalikan pesan ini agar frontend tidak gagal/panik.
     return NextResponse.json(
       { 
-        success: false,
+        success: false, 
         error: 'AI tidak tersedia saat ini. Ingredient tetap dapat digunakan dan benefit dapat dikonfigurasi secara manual.' 
       }, 
       { status: 503 }

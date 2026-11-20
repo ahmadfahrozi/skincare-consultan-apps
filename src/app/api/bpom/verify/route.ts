@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    let searchQuery = body.query || body.bpom_number;
+    let searchQuery = body.query || body.bpom_number || body.number;
 
     if (!searchQuery || typeof searchQuery !== 'string') {
       return NextResponse.json({ error: 'Input tidak valid.' }, { status: 400 });

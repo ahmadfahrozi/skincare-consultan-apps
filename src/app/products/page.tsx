@@ -18,6 +18,7 @@ export default async function ProductsPage({
   const minPrice = typeof params.minPrice === 'string' ? Number(params.minPrice) : undefined;
   const maxPrice = typeof params.maxPrice === 'string' ? Number(params.maxPrice) : undefined;
   const bpom = typeof params.bpom === 'string' ? params.bpom : undefined; // "verified"
+  const skinType = typeof params.skinType === 'string' ? params.skinType : undefined;
   const sort = typeof params.sort === 'string' ? params.sort : 'relevance';
   const page = typeof params.page === 'string' ? parseInt(params.page) || 1 : 1;
   const itemsPerPage = 10;
@@ -52,6 +53,15 @@ export default async function ProductsPage({
 
   if (bpom === 'verified') {
     whereClause.AND.push({ bpomStatus: 'verified' });
+  }
+
+  if (skinType) {
+    whereClause.AND.push({
+      OR: [
+        { skinTypes: { has: skinType } },
+        { skinTypes: { has: 'Semua Jenis Kulit' } },
+      ],
+    });
   }
 
   // Smart Search Logic
@@ -120,6 +130,7 @@ export default async function ProductsPage({
     if (minPrice !== undefined) p.set('minPrice', minPrice.toString());
     if (maxPrice !== undefined) p.set('maxPrice', maxPrice.toString());
     if (bpom) p.set('bpom', bpom);
+    if (skinType) p.set('skinType', skinType);
     if (sort !== 'relevance') p.set('sort', sort);
     p.set('page', pageNum.toString());
     return `/products?${p.toString()}`;
@@ -143,7 +154,7 @@ export default async function ProductsPage({
               categories={categories}
               ingredients={ingredients}
               benefits={benefits}
-              currentParams={{ q, brandId, categoryId, ingredientId, benefitId, minPrice, maxPrice, bpom, sort }}
+              currentParams={{ q, brandId, categoryId, ingredientId, benefitId, minPrice, maxPrice, bpom, sort, skinType }}
             />
           </div>
 
@@ -153,7 +164,7 @@ export default async function ProductsPage({
             {/* Desktop Search Bar (Full Width of Content Area) */}
             <div className="w-full">
               <form action="/products" method="GET" className="relative w-full">
-                {Object.entries({ brand: brandId, category: categoryId, ingredient: ingredientId, benefit: benefitId, minPrice, maxPrice, bpom, sort }).map(([key, value]) => (
+                {Object.entries({ brand: brandId, category: categoryId, ingredient: ingredientId, benefit: benefitId, minPrice, maxPrice, bpom, sort, skinType }).map(([key, value]) => (
                   value !== undefined && <input key={key} type="hidden" name={key} value={value} />
                 ))}
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">

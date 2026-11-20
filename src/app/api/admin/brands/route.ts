@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const limitParam = searchParams.get('limit');
@@ -14,7 +18,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ data: brands });
     }
 
-    const page = parseInt(searchParams.get('page') || '1');
+    const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = 10;
     const skip = (page - 1) * limit;
     
@@ -35,36 +39,43 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(total / limit)
     });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch brands' }, { status: 500 });
+    console.error('Failed to fetch brands:', error);
+    return NextResponse.json({ error: 'Gagal mengambil data brand' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { name, logoUrl } = await request.json();
 
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return NextResponse.json({ error: 'Nama brand wajib diisi' }, { status: 400 });
     }
+
+    const trimmedName = name.trim();
 
     // Check if exists
     const exists = await prisma.brand.findUnique({
-      where: { name: name.trim() }
+      where: { name: trimmedName }
     });
 
     if (exists) {
-      return NextResponse.json({ error: 'Brand with this name already exists' }, { status: 400 });
+      return NextResponse.json({ error: 'Brand dengan nama ini sudah terdaftar' }, { status: 400 });
     }
 
     const brand = await prisma.brand.create({
       data: {
-        name: name.trim(),
-        logoUrl: logoUrl || null
+        name: trimmedName,
+        logoUrl: logoUrl ? String(logoUrl).trim() : null
       }
     });
 
     return NextResponse.json(brand, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to create brand' }, { status: 500 });
+    console.error('Failed to create brand:', error);
+    return NextResponse.json({ error: 'Gagal menambahkan brand baru' }, { status: 500 });
   }
 }

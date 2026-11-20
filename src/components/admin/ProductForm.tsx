@@ -112,25 +112,29 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
   };
 
   const checkBpom = async () => {
-    if (!formData.bpomNumber) {
+    if (!formData.bpomNumber.trim()) {
       alert("Masukkan nomor BPOM/NA terlebih dahulu!");
       return;
     }
     try {
-      const res = await fetch(`/api/bpom/verify?number=${formData.bpomNumber}`);
+      const res = await fetch('/api/bpom/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: formData.bpomNumber.trim() })
+      });
       const data = await res.json();
-      if (data.status === 'verified') {
-        alert("Produk ditemukan di BPOM!");
+      if (res.ok && data.found && data.status === 'verified') {
+        alert(`Produk terverifikasi di BPOM!\nNama: ${data.productName || '-'}\nBrand: ${data.brandName || '-'}`);
         handleChange('bpomStatus', 'verified');
-        if (data.data?.source_url) {
-          handleChange('bpomUrl', data.data.source_url);
+        if (data.sourceUrl) {
+          handleChange('bpomUrl', data.sourceUrl);
         }
       } else {
-        alert("Produk tidak ditemukan atau format salah.");
+        alert(data.error || "Data produk tidak ditemukan di BPOM atau format belum sesuai.");
         handleChange('bpomStatus', 'not_found');
       }
     } catch (err) {
-      alert("Gagal menghubungi server BPOM.");
+      alert("Gagal menghubungi server BPOM. Silakan coba beberapa saat lagi.");
     }
   };
 

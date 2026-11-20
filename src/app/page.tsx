@@ -14,10 +14,14 @@ export default async function Home() {
     prisma.product.findMany({
       take: 4,
       where: {
-        imageUrl: { not: null, not: '' },
         bpomStatus: 'verified',
         price: { not: null },
-        description: { not: null, not: '' }
+        AND: [
+          { imageUrl: { not: null } },
+          { imageUrl: { not: '' } },
+          { description: { not: null } },
+          { description: { not: '' } }
+        ]
       },
       orderBy: { createdAt: 'desc' },
       include: {

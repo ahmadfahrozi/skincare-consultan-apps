@@ -106,12 +106,56 @@ model IngredientBenefit {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  password  String
-  role      String   @default("user")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id           String        @id @default(uuid())
+  username     String        @unique
+  email        String?       @unique
+  name         String?
+  password     String
+  role         String        @default("user")
+  chatSessions ChatSession[]
+  skinAnalyses SkinAnalysis[]
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
 
   @@map("users")
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String        @default("Konsultasi Skincare")
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String      @id @default(uuid())
+  sessionId String      @map("session_id")
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String      // "user" or "assistant"
+  content   String      @db.Text
+  metadata  Json?       // for recommended products list
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  @@map("chat_messages")
+}
+
+model SkinAnalysis {
+  id                  String   @id @default(uuid())
+  userId              String?  @map("user_id")
+  user                User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  estimatedSkinType   String   @map("estimated_skin_type")
+  confidence          String   @default("Medium")
+  overallSummary      String   @db.Text @map("overall_summary")
+  analysisResult      Json     @map("analysis_result")
+  recommendedProducts Json?    @map("recommended_products")
+  imageUrl            String?  @map("image_url")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  @@map("skin_analyses")
 }

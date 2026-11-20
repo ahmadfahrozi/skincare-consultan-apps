@@ -8,6 +8,16 @@ interface FilterOption {
   name: string;
 }
 
+const SKIN_TYPES = [
+  'Normal',
+  'Kering',
+  'Berminyak',
+  'Kombinasi',
+  'Sensitif',
+  'Berjerawat',
+  'Semua Jenis Kulit'
+];
+
 interface CatalogFilterProps {
   brands: FilterOption[];
   categories: FilterOption[];
@@ -23,6 +33,7 @@ interface CatalogFilterProps {
     maxPrice?: number;
     bpom?: string;
     sort?: string;
+    skinType?: string;
   };
 }
 
@@ -43,6 +54,7 @@ export default function CatalogFilter({ brands, categories, ingredients, benefit
       if (currentParams.categoryId) params.set('category', currentParams.categoryId);
       if (currentParams.ingredientId) params.set('ingredient', currentParams.ingredientId);
       if (currentParams.benefitId) params.set('benefit', currentParams.benefitId);
+      if (currentParams.skinType) params.set('skinType', currentParams.skinType);
       if (currentParams.minPrice) params.set('minPrice', currentParams.minPrice.toString());
       if (currentParams.maxPrice) params.set('maxPrice', currentParams.maxPrice.toString());
       if (currentParams.bpom) params.set('bpom', currentParams.bpom);
@@ -62,18 +74,20 @@ export default function CatalogFilter({ brands, categories, ingredients, benefit
   );
 
   const handleFilterChange = (key: string, value: string) => {
-    router.push(`/products?${createQueryString({ [key]: value })}`);
+    router.push(`/products?${createQueryString({ [key]: value, page: '1' })}`);
   };
 
   const handlePriceApply = () => {
-    router.push(`/products?${createQueryString({ minPrice: minPriceStr, maxPrice: maxPriceStr })}`);
+    router.push(`/products?${createQueryString({ minPrice: minPriceStr, maxPrice: maxPriceStr, page: '1' })}`);
   };
 
   const clearAll = () => {
     router.push('/products');
   };
 
-  const hasActiveFilters = Object.keys(currentParams).some(k => k !== 'q' && k !== 'sort' && currentParams[k as keyof typeof currentParams] !== undefined);
+  const hasActiveFilters = Object.keys(currentParams).some(
+    k => k !== 'q' && k !== 'sort' && currentParams[k as keyof typeof currentParams] !== undefined
+  );
 
   const renderFilterContent = () => (
     <div className="flex flex-col gap-8">
@@ -118,6 +132,21 @@ export default function CatalogFilter({ brands, categories, ingredients, benefit
       </div>
 
       <div className="w-full h-px bg-gray-100"></div>
+
+      {/* Tipe Kulit (Skin Type) Filter */}
+      <div>
+        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Tipe Kulit</h3>
+        <select
+          value={currentParams.skinType || ''}
+          onChange={(e) => handleFilterChange('skinType', e.target.value)}
+          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+        >
+          <option value="">Semua Tipe Kulit</option>
+          {SKIN_TYPES.map((type) => (
+            <option key={type} value={type}>{type}</option>
+          ))}
+        </select>
+      </div>
 
       {/* Category */}
       <div>

@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import crypto from 'crypto';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
@@ -12,6 +15,7 @@ export async function GET(request: Request) {
     const benefitId = searchParams.get('benefit');
     const sort = searchParams.get('sort') || 'desc';
     
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const whereClause: any = {};
     if (search) {
       whereClause.OR = [
@@ -23,9 +27,17 @@ export async function GET(request: Request) {
     if (brandId) whereClause.brandId = brandId;
     if (categoryId) whereClause.categoryId = categoryId;
     if (ingredientId) whereClause.ingredients = { some: { ingredientId } };
-    if (benefitId) whereClause.ingredients = { ...whereClause.ingredients, some: { ...whereClause.ingredients?.some, ingredient: { benefits: { some: { benefitId } } } } };
+    if (benefitId) {
+      whereClause.ingredients = {
+        ...whereClause.ingredients,
+        some: {
+          ...whereClause.ingredients?.some,
+          ingredient: { benefits: { some: { benefitId } } }
+        }
+      };
+    }
     
-    const page = parseInt(searchParams.get('page') || '1');
+    const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = 10;
     const skip = (page - 1) * limit;
 
@@ -46,10 +58,13 @@ export async function GET(request: Request) {
       })
     ]);
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const mappedProducts = products.map((p: any) => {
       const benefitMap = new Map();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       p.ingredients.forEach((pi: any) => {
         if (pi.ingredient && pi.ingredient.benefits) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           pi.ingredient.benefits.forEach((ib: any) => {
             benefitMap.set(ib.benefit.id, { benefitId: ib.benefit.id, benefit: ib.benefit });
           });
@@ -57,7 +72,7 @@ export async function GET(request: Request) {
       });
       return { ...p, benefits: Array.from(benefitMap.values()) };
     });
-    
+
     return NextResponse.json({
       data: mappedProducts,
       total,
@@ -65,11 +80,15 @@ export async function GET(request: Request) {
       totalPages: Math.ceil(total / limit)
     });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
+    console.error('Failed to fetch admin products:', error);
+    return NextResponse.json({ error: 'Gagal mengambil data produk' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const data = await request.json();
     const {
@@ -77,28 +96,27 @@ export async function POST(request: Request) {
       skinTypes, ingredientIds, bpomStatus, bpomNumber, bpomUrl
     } = data;
 
-    if (!name || !brandId || !categoryId || !skinTypes || !bpomStatus) {
-      return NextResponse.json({ error: 'Field mandatory belum lengkap' }, { status: 400 });
+    if (!name || typeof name !== 'string' || !brandId || !categoryId || !skinTypes || !bpomStatus) {
+      return NextResponse.json({ error: 'Field mandatory (nama, brand, kategori, skin types, status BPOM) belum lengkap' }, { status: 400 });
     }
 
     if (bpomStatus === 'verified' && (!bpomNumber || !bpomUrl)) {
       return NextResponse.json({ error: 'Nomor BPOM dan URL BPOM wajib diisi jika status Verified' }, { status: 400 });
     }
 
-    // Use provided barcode or null
-    const barcode = data.barcode || null;
+    const barcode = data.barcode ? String(data.barcode).trim() : null;
 
-    // Create product
+    // Buat produk baru
     const product = await prisma.product.create({
       data: {
         barcode,
-        name,
+        name: name.trim(),
         description: description || null,
         size: size || null,
         price: price ? Number(price) : null,
         imageUrl: imageUrl || null,
         purchaseUrl: purchaseUrl || null,
-        skinTypes: skinTypes || [],
+        skinTypes: Array.isArray(skinTypes) ? skinTypes : [],
         bpomStatus,
         bpomNumber: bpomStatus === 'verified' ? bpomNumber : null,
         bpomUrl: bpomStatus === 'verified' ? bpomUrl : null,
@@ -114,18 +132,21 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(product, { status: 201 });
-  } catch (error: any) {
-    console.error("Product creation error:", error.message || error);
-    return NextResponse.json({ error: 'Failed to create product' }, { status: 500 });
+  } catch (error: unknown) {
+    console.error("Product creation error:", error);
+    return NextResponse.json({ error: 'Gagal menambahkan produk baru' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { ids } = await request.json();
 
     if (!Array.isArray(ids) || ids.length === 0) {
-      return NextResponse.json({ error: 'No IDs provided' }, { status: 400 });
+      return NextResponse.json({ error: 'Daftar ID produk tidak diberikan' }, { status: 400 });
     }
 
     await prisma.product.deleteMany({
@@ -136,6 +157,7 @@ export async function DELETE(request: Request) {
 
     return NextResponse.json({ success: true, count: ids.length });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to delete products' }, { status: 500 });
+    console.error('Failed to delete products:', error);
+    return NextResponse.json({ error: 'Gagal menghapus produk' }, { status: 500 });
   }
 }

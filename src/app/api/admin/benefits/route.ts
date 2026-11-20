@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
+    const page = parseInt(searchParams.get('page') || '1', 10);
     const limitParam = searchParams.get('limit');
-    const limit = limitParam === 'all' ? -1 : parseInt(limitParam || '10');
+    const limit = limitParam === 'all' ? -1 : parseInt(limitParam || '10', 10);
 
     const allBenefits = await prisma.benefit.findMany({
       orderBy: { createdAt: 'desc' }
@@ -34,38 +38,45 @@ export async function GET(request: Request) {
       data,
       total,
       page,
-      totalPages: Math.ceil(total / limit)
+      totalPages: limit === -1 ? 1 : Math.ceil(total / limit)
     });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to fetch benefits' }, { status: 500 });
+    console.error('Failed to fetch benefits:', error);
+    return NextResponse.json({ error: 'Gagal mengambil data benefit' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin(request);
+  if (auth.errorResponse) return auth.errorResponse;
+
   try {
     const { name, description } = await request.json();
 
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Name is required' }, { status: 400 });
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return NextResponse.json({ error: 'Nama benefit wajib diisi' }, { status: 400 });
     }
 
+    const trimmedName = name.trim();
+
     const exists = await prisma.benefit.findUnique({
-      where: { name: name.trim() }
+      where: { name: trimmedName }
     });
 
     if (exists) {
-      return NextResponse.json({ error: 'Benefit with this name already exists' }, { status: 400 });
+      return NextResponse.json({ error: 'Benefit dengan nama ini sudah terdaftar' }, { status: 400 });
     }
 
     const benefit = await prisma.benefit.create({
       data: {
-        name: name.trim(),
-        description: description || null
+        name: trimmedName,
+        description: description ? String(description).trim() : null
       }
     });
 
     return NextResponse.json(benefit, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to create benefit' }, { status: 500 });
+    console.error('Failed to create benefit:', error);
+    return NextResponse.json({ error: 'Gagal menambahkan benefit baru' }, { status: 500 });
   }
 }
