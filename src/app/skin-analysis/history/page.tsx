@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 interface WorkflowData {
   findings?: Array<{ key?: string; label?: string; observation?: string }>;
@@ -21,7 +20,8 @@ interface HistoryItem {
   overallSummary: string;
   createdAt: string;
   updatedAt: string;
-  analysisResult?: { workflow?: WorkflowData };
+  analysisResult?: { workflow?: WorkflowData; demo?: { isSimulated?: boolean; label?: string } };
+  progressLog?: { id: string; progressId: string; progress: { id: string; status: string; startedAt: string; isDemo: boolean }; photo: { id: string } | null } | null;
 }
 
 interface FullAnalysisDetail {
@@ -43,6 +43,7 @@ interface FullAnalysisDetail {
     recommendations: string[];
     limitations: string[];
     workflow?: WorkflowData;
+    demo?: { isSimulated?: boolean; label?: string };
   };
   recommendedProducts: Array<{
     id: string;
@@ -58,13 +59,16 @@ interface FullAnalysisDetail {
 }
 
 export default function SkinAnalysisHistoryPage() {
-  const router = useRouter();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<boolean>(false);
   const [selectedDetail, setSelectedDetail] = useState<FullAnalysisDetail | null>(null);
   const [isDetailLoading, setIsDetailLoading] = useState<boolean>(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [scanToLink, setScanToLink] = useState<HistoryItem | null>(null);
+  const [progressOptions, setProgressOptions] = useState<Array<{ id: string; status: string; startedAt: string; isDemo: boolean }>>([]);
+  const [targetProgressId, setTargetProgressId] = useState('');
+  const [isLinking, setIsLinking] = useState(false);
   const getWorkflow = (item: HistoryItem | FullAnalysisDetail) => item.analysisResult?.workflow;
   const selectedProductsFor = (workflow?: WorkflowData) => workflow?.recommendations?.filter(product => workflow.selectedProducts?.includes(product.id)) || [];
 
@@ -91,8 +95,52 @@ export default function SkinAnalysisHistoryPage() {
   };
 
   useEffect(() => {
-    fetchHistory();
+    let cancelled = false;
+    fetch('/api/skin-analysis').then(async response => {
+      if (response.status === 401) return { authRequired: true, analyses: [] };
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memuat riwayat.');
+      return data;
+    }).then(data => {
+      if (cancelled) return;
+      setAuthError(Boolean(data.authRequired));
+      if (Array.isArray(data.analyses)) setHistory(data.analyses);
+    }).catch(err => { if (!cancelled) console.error('Failed to load history:', err); }).finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
   }, []);
+
+  const openProgressChoices = async (item: HistoryItem) => {
+    setScanToLink(item);
+    setTargetProgressId('');
+    try {
+      const response = await fetch('/api/skin-progress');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memuat sesi progres.');
+      const options = (data.progress || []).filter((progress: { status: string }) => progress.status === 'active');
+      setProgressOptions(options);
+      if (options.length) setTargetProgressId(options[0].id);
+    } catch (error) {
+      setScanToLink(null);
+      alert(error instanceof Error ? error.message : 'Gagal memuat sesi progres.');
+    }
+  };
+
+  const addScanToProgress = async () => {
+    if (!scanToLink) return;
+    setIsLinking(true);
+    try {
+      const response = await fetch('/api/skin-progress/link', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ analysisId: scanToLink.id, ...(targetProgressId ? { progressId: targetProgressId } : {}) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal menambahkan scan ke progres.');
+      setScanToLink(null);
+      await fetchHistory();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Gagal menambahkan scan ke progres.');
+    } finally { setIsLinking(false); }
+  };
 
   const openDetail = async (id: string) => {
     setIsDetailLoading(true);
@@ -228,12 +276,14 @@ export default function SkinAnalysisHistoryPage() {
                 key={item.id}
                 className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
-                <div className="flex-1">
+                <div className="flex flex-1 items-start gap-4">
+                  {item.progressLog?.photo ? <img src={`/api/skin-progress/${item.progressLog.progressId}/photos/${item.progressLog.id}`} alt="Foto scan privat" className="hidden h-16 w-14 flex-shrink-0 rounded-xl bg-slate-100 object-cover sm:block"/> : <div aria-label="Foto tidak disimpan" className="hidden h-16 w-14 flex-shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 sm:flex"><svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 7h3l2-2h6l2 2h3v12H4zM12 10a3 3 0 100 6 3 3 0 000-6z"/></svg></div>}
+                  <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-1.5">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
                       Tipe: {item.estimatedSkinType}
                     </span>
-                    {getWorkflow(item)?.addedToProgressAt && <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">Ditambahkan ke progres</span>}
+                    {item.progressLog ? <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Sudah masuk Progress</span> : <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Belum masuk Progress</span>}
                     <span className="text-xs text-gray-400">
                       • {new Date(item.createdAt).toLocaleDateString('id-ID', {
                         day: 'numeric',
@@ -253,14 +303,17 @@ export default function SkinAnalysisHistoryPage() {
                     <p><b>Produk pilihan:</b> {selectedProductsFor(getWorkflow(item)).length ? selectedProductsFor(getWorkflow(item)).map(product => product.name).join(', ') : 'Tidak ada produk tambahan'}</p>
                   </div>}
                 </div>
+                </div>
 
-                <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+                <div className="flex flex-wrap items-center gap-2 flex-shrink-0 self-end sm:self-center">
+                  {item.progressLog ? <Link href={`/skin-progress/${item.progressLog.progressId}`} className="px-3 py-2 text-emerald-700 text-xs font-semibold">Lihat sesi</Link> : <button type="button" onClick={() => openProgressChoices(item)} className="px-3 py-2 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-xl">Tambahkan ke Progress</button>}
                   <button
                     type="button"
                     onClick={() => openDetail(item.id)}
+                    disabled={isDetailLoading}
                     className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-colors"
                   >
-                    Buka Detail
+                    {isDetailLoading ? 'Memuat…' : 'Buka Detail'}
                   </button>
                   <button
                     type="button"
@@ -277,6 +330,8 @@ export default function SkinAnalysisHistoryPage() {
           </div>
         )}
 
+        {scanToLink && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><section role="dialog" aria-modal="true" aria-labelledby="link-progress-title" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><h2 id="link-progress-title" className="text-lg font-bold">Tambahkan scan ke Skin Progress</h2><p className="mt-2 text-sm text-gray-600">Pilih sesi aktif untuk menambahkan pemeriksaan ini, atau buat sesi baru dengan scan ini sebagai baseline. Setiap scan hanya dapat ditautkan ke satu sesi.</p><label className="mt-5 grid gap-2 text-sm font-semibold">Sesi progres aktif<select className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm font-normal" value={targetProgressId} onChange={event => setTargetProgressId(event.target.value)}><option value="">Buat sesi baru (scan ini menjadi baseline)</option>{progressOptions.map(progress => <option key={progress.id} value={progress.id}>Mulai {new Date(progress.startedAt).toLocaleDateString('id-ID')} · {progress.status === 'active' ? 'Active' : 'Completed'}</option>)}</select></label><p className="mt-2 text-xs text-gray-500">Foto scan lama tidak tersedia untuk disimpan; sesi baru akan memakai hasil analisis tanpa foto baseline.</p><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setScanToLink(null)} disabled={isLinking} className="rounded-xl border px-4 py-2.5 text-sm">Batal</button><button type="button" onClick={addScanToProgress} disabled={isLinking} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isLinking ? 'Menyimpan…' : targetProgressId ? 'Tambahkan ke sesi' : 'Buat sesi baru'}</button></div></section></div>}
+
         {/* MODAL DETAIL ANALISIS */}
         {selectedDetail && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
@@ -286,7 +341,7 @@ export default function SkinAnalysisHistoryPage() {
                   <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full">
                     Tipe Kulit: {selectedDetail.estimatedSkinType}
                   </span>
-                  {selectedDetail.analysisResult?.workflow?.addedToProgressAt && <span className="ml-2 text-xs text-blue-700 font-bold bg-blue-50 px-2.5 py-0.5 rounded-full">Ditambahkan ke progres</span>}
+                  {history.find(item => item.id === selectedDetail.id)?.progressLog ? <span className="ml-2 text-xs text-emerald-800 font-bold bg-emerald-100 px-2.5 py-0.5 rounded-full">Sudah masuk Progress</span> : <span className="ml-2 text-xs text-slate-600 font-bold bg-slate-100 px-2.5 py-0.5 rounded-full">Belum masuk Progress</span>}
                   <h3 className="text-xl font-extrabold text-gray-900 mt-1">
                     Detail Riwayat Analisis Kulit
                   </h3>
@@ -306,7 +361,7 @@ export default function SkinAnalysisHistoryPage() {
               {/* Summary */}
               <div className="mb-6">
                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
-                  Ringkasan AI
+                  Ringkasan Analisis
                 </h4>
                 <p className="text-xs text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-100">
                   {selectedDetail.overallSummary}

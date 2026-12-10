@@ -25,6 +25,14 @@ export async function GET(request: Request) {
         overallSummary: true,
         analysisResult: true,
         recommendedProducts: true,
+        progressLog: {
+          select: {
+            id: true,
+            progressId: true,
+            photo: { select: { id: true } },
+            progress: { select: { id: true, status: true, startedAt: true, isDemo: true } },
+          },
+        },
         createdAt: true,
         updatedAt: true,
       },

@@ -52,6 +52,8 @@ export default function SkinAnalysisPage() {
   const [recommendations, setRecommendations] = useState<Product[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [plan, setPlan] = useState({ morning: '', evening: '' });
+  const [progressPhotoConsent, setProgressPhotoConsent] = useState(false);
+  const [progressId, setProgressId] = useState('');
   const [error, setError] = useState('');
   const [qualityInvalid, setQualityInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -164,6 +166,20 @@ export default function SkinAnalysisPage() {
     if (!response.ok) throw new Error(data.error || 'Gagal menyusun saran pemakaian.');
     setPlan({ morning: data.plan?.morning || '', evening: data.plan?.evening || '' });
   };
+  const startSkinProgress = async () => {
+    if (!analysis?.id) { setError('Hasil scan baseline belum tersedia.'); return; }
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/skin-progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ analysisId: analysis.id, photoConsent: progressPhotoConsent, ...(progressPhotoConsent ? { imageBase64: image } : {}) }) });
+      const data = await readApiJson<{ error?: string; progressId?: string; progress?: { id: string } }>(response);
+      if (!response.ok) {
+        if (response.status === 409 && data.progressId) { setProgressId(data.progressId); return; }
+        throw new Error(data.error || 'Gagal memulai Skin Progress.');
+      }
+      setProgressId(data.progress?.id || '');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Gagal memulai Skin Progress.'); }
+    finally { setBusy(false); }
+  };
   const toggle = (values: string[], value: string, setter: (next: string[]) => void) => setter(values.includes(value) ? values.filter(item => item !== value) : [...values, value]);
   const next = async () => {
     setError(''); setBusy(true);
@@ -217,7 +233,7 @@ export default function SkinAnalysisPage() {
 
       {step === 4 && <><h2 className="text-xl font-bold">Saran pemakaian</h2><p className="mb-5 mt-2 text-sm text-slate-500">Ubah rencana sesuai kebutuhan Anda sebelum menambahkannya ke progres analisis.</p><label className="grid gap-2 text-sm font-medium text-slate-700">Pagi<textarea className={input} rows={5} value={plan.morning} onChange={event => setPlan(current => ({ ...current, morning: event.target.value }))}/></label><label className="mt-4 grid gap-2 text-sm font-medium text-slate-700">Malam<textarea className={input} rows={5} value={plan.evening} onChange={event => setPlan(current => ({ ...current, evening: event.target.value }))}/></label><p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Ikuti petunjuk pada kemasan. Data katalog tidak selalu memuat frekuensi pemakaian; hentikan jika terjadi iritasi.</p><div className="mt-6 flex justify-between border-t pt-5"><button onClick={() => setStep(3)} className="rounded-xl border px-5 py-3">Kembali</button><button onClick={next} disabled={busy} className="rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white">{busy ? 'Menyimpan…' : 'Tambah ke progres'}</button></div></>}
 
-      {step === 5 && <div className="py-12 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-700">✓</div><h2 className="text-2xl font-bold">Ditambahkan ke progres analisis</h2><p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Pilihan produk, validasi, dan saran pemakaian tersimpan di riwayat privat Anda.</p><Link href="/skin-analysis/history" className="mt-5 inline-block rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white">Buka riwayat analisis</Link></div>}
+      {step === 5 && <div className="py-12 text-center"><div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-700">✓</div><h2 className="text-2xl font-bold">Ditambahkan ke progres analisis</h2><p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Pilihan produk, validasi, dan saran pemakaian tersimpan di riwayat privat Anda.</p><div className="mx-auto mt-7 max-w-lg rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 text-left"><h3 className="font-bold text-slate-900">Mulai pantau perubahan kulit</h3><p className="mt-1 text-sm text-slate-600">Gunakan hasil scan ini sebagai baseline. Foto tidak disimpan kecuali Anda menyetujuinya.</p><label className="mt-4 flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" checked={progressPhotoConsent} onChange={event => setProgressPhotoConsent(event.target.checked)} className="mt-1 accent-emerald-600"/>Saya setuju foto baseline disimpan privat untuk perbandingan progres.</label>{progressId ? <Link href={`/skin-progress/${progressId}`} className="mt-4 inline-flex rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white">Lihat Skin Progress</Link> : <button type="button" onClick={startSkinProgress} disabled={busy} className="mt-4 rounded-xl bg-emerald-600 px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? 'Memulai…' : 'Start Skin Progress'}</button>}</div><Link href="/skin-analysis/history" className="mt-5 inline-block rounded-xl border px-5 py-3 font-semibold">Buka riwayat analisis</Link></div>}
     </section><p className="mt-4 text-center text-xs text-slate-500">Analisis visual bersifat informatif dan bukan diagnosis medis.</p><canvas ref={canvas} className="hidden"/>
   </div></main>;
 }

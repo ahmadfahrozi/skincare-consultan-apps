@@ -41,14 +41,12 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Coming Soon */}
+          {/* Skin tracking */}
           <div>
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Coming Soon</h3>
+            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Skin Tracking</h3>
             <ul className="flex flex-col gap-3">
-              <li className="text-sm text-gray-400">Skin Check</li>
-              <li className="text-sm text-gray-400">AI Consultant</li>
-              <li className="text-sm text-gray-400">My Routine</li>
-              <li className="text-sm text-gray-400">Progress Tracking</li>
+              <li><Link href="/skin-analysis" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">Skin Check</Link></li>
+              <li><Link href="/skin-progress" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">Skin Progress</Link></li>
             </ul>
           </div>
 

@@ -29,11 +29,8 @@ export default function Header({ user, isLoggedIn: initialIsLoggedIn = false }: 
     { name: 'Home', href: '/' },
     { name: 'Products', href: '/products' },
     { name: 'Skin Check', href: '/skin-analysis' },
+    { name: 'Skin Progress', href: '/skin-progress' },
     { name: 'Verify Product', href: '/verify' },
-  ];
-
-  const comingSoonLinks = [
-    { name: 'My Routine', href: '#' },
   ];
 
   const handleLogout = async () => {
@@ -80,16 +77,6 @@ export default function Header({ user, isLoggedIn: initialIsLoggedIn = false }: 
             );
           })}
           
-          {comingSoonLinks.map((link) => (
-            <div key={link.name} className="relative group/soon px-4 py-2 flex items-center cursor-not-allowed">
-              <span className="text-sm font-medium text-gray-400 group-hover/soon:text-gray-500 transition-colors">
-                {link.name}
-              </span>
-              <div className="absolute -top-1 -right-2 bg-gray-100 text-[10px] font-bold text-gray-500 px-1.5 py-0.5 rounded-full opacity-0 group-hover/soon:opacity-100 transition-opacity">
-                Soon
-              </div>
-            </div>
-          ))}
         </nav>
 
         {/* Desktop Actions */}
@@ -171,17 +158,6 @@ export default function Header({ user, isLoggedIn: initialIsLoggedIn = false }: 
           
           <div className="my-2 border-t border-gray-100"></div>
           
-          {comingSoonLinks.map((link) => (
-            <div key={link.name} className="px-4 py-3 flex items-center justify-between opacity-60">
-              <span className="text-base font-medium text-gray-500">
-                {link.name}
-              </span>
-              <span className="bg-gray-100 text-gray-500 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider">
-                Coming Soon
-              </span>
-            </div>
-          ))}
-
           <div className="my-2 border-t border-gray-100"></div>
 
           {isLoggedIn ? (

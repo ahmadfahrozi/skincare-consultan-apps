@@ -114,6 +114,7 @@ model User {
   role         String        @default("user")
   chatSessions ChatSession[]
   skinAnalyses SkinAnalysis[]
+  skinProgress SkinProgress[]
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
 
@@ -148,6 +149,7 @@ model SkinAnalysis {
   id                  String   @id @default(uuid())
   userId              String?  @map("user_id")
   user                User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  progressLog         SkinProgressLog?
   estimatedSkinType   String   @map("estimated_skin_type")
   confidence          String   @default("Medium")
   overallSummary      String   @db.Text @map("overall_summary")
@@ -158,4 +160,70 @@ model SkinAnalysis {
   updatedAt           DateTime @updatedAt @map("updated_at")
 
   @@map("skin_analyses")
+}
+
+model SkinProgress {
+  id          String            @id @default(uuid())
+  userId      String            @map("user_id")
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isDemo      Boolean           @default(false) @map("is_demo")
+  status      String            @default("active")
+  startedAt   DateTime          @default(now()) @map("started_at")
+  completedAt DateTime?         @map("completed_at")
+  logs        SkinProgressLog[]
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([userId, startedAt])
+  @@map("skin_progress")
+}
+
+model SkinProgressLog {
+  id             String                @id @default(uuid())
+  progressId     String                @map("progress_id")
+  progress       SkinProgress          @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  analysisId     String?               @unique @map("analysis_id")
+  analysis       SkinAnalysis?         @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+  isBaseline     Boolean               @default(false) @map("is_baseline")
+  checkedAt      DateTime              @default(now()) @map("checked_at")
+  estimatedSkinType String             @map("estimated_skin_type")
+  confidence     String
+  overallSummary String                @db.Text @map("overall_summary")
+  routineUsed    String?               @db.Text @map("routine_used")
+  newProducts    String?               @db.Text @map("new_products")
+  reaction       String?               @db.Text
+  additionalNote String?               @db.Text @map("additional_note")
+  findings       SkinProgressFinding[]
+  photo          SkinProgressPhoto?
+  createdAt      DateTime              @default(now()) @map("created_at")
+
+  @@index([progressId, checkedAt])
+  @@map("skin_progress_logs")
+}
+
+model SkinProgressFinding {
+  id          String          @id @default(uuid())
+  logId       String          @map("log_id")
+  log         SkinProgressLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  key         String
+  label       String
+  severity    String
+  observation String          @db.Text
+  area        String          @db.Text
+  confidence  String
+
+  @@unique([logId, key])
+  @@map("skin_progress_findings")
+}
+
+model SkinProgressPhoto {
+  id        String          @id @default(uuid())
+  logId     String          @unique @map("log_id")
+  log       SkinProgressLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  mimeType  String          @map("mime_type")
+  data      Bytes           @db.ByteA
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  @@map("skin_progress_photos")
 }
