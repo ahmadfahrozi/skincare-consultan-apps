@@ -21,6 +21,7 @@ export async function GET(
         id,
         userId: auth.user.id, // Verifikasi kepemilikan ketat (Anti-IDOR)
       },
+      include: { progressLog: { select: { id: true, progressId: true, photo: { select: { id: true } } } } },
     });
 
     if (!analysis) {

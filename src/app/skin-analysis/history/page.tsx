@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface WorkflowData {
   findings?: Array<{ key?: string; label?: string; observation?: string }>;
@@ -56,9 +57,11 @@ interface FullAnalysisDetail {
     recommendationReason: string;
   }> | null;
   createdAt: string;
+  progressLog?: { id: string; progressId: string; photo: { id: string } | null } | null;
 }
 
 export default function SkinAnalysisHistoryPage() {
+  const router = useRouter();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<boolean>(false);
@@ -127,6 +130,13 @@ export default function SkinAnalysisHistoryPage() {
 
   const addScanToProgress = async () => {
     if (!scanToLink) return;
+    if (targetProgressId) {
+      const scanId = scanToLink.id;
+      const progressId = targetProgressId;
+      setScanToLink(null);
+      router.push(`/skin-progress/${encodeURIComponent(progressId)}?analysisId=${encodeURIComponent(scanId)}`);
+      return;
+    }
     setIsLinking(true);
     try {
       const response = await fetch('/api/skin-progress/link', {
@@ -330,7 +340,7 @@ export default function SkinAnalysisHistoryPage() {
           </div>
         )}
 
-        {scanToLink && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><section role="dialog" aria-modal="true" aria-labelledby="link-progress-title" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><h2 id="link-progress-title" className="text-lg font-bold">Tambahkan scan ke Skin Progress</h2><p className="mt-2 text-sm text-gray-600">Pilih sesi aktif untuk menambahkan pemeriksaan ini, atau buat sesi baru dengan scan ini sebagai baseline. Setiap scan hanya dapat ditautkan ke satu sesi.</p><label className="mt-5 grid gap-2 text-sm font-semibold">Sesi progres aktif<select className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm font-normal" value={targetProgressId} onChange={event => setTargetProgressId(event.target.value)}><option value="">Buat sesi baru (scan ini menjadi baseline)</option>{progressOptions.map(progress => <option key={progress.id} value={progress.id}>Mulai {new Date(progress.startedAt).toLocaleDateString('id-ID')} · {progress.status === 'active' ? 'Active' : 'Completed'}</option>)}</select></label><p className="mt-2 text-xs text-gray-500">Foto scan lama tidak tersedia untuk disimpan; sesi baru akan memakai hasil analisis tanpa foto baseline.</p><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setScanToLink(null)} disabled={isLinking} className="rounded-xl border px-4 py-2.5 text-sm">Batal</button><button type="button" onClick={addScanToProgress} disabled={isLinking} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isLinking ? 'Menyimpan…' : targetProgressId ? 'Tambahkan ke sesi' : 'Buat sesi baru'}</button></div></section></div>}
+        {scanToLink && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"><section role="dialog" aria-modal="true" aria-labelledby="link-progress-title" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><h2 id="link-progress-title" className="text-lg font-bold">Tambahkan scan ke Skin Progress</h2><p className="mt-2 text-sm text-gray-600">Pilih sesi aktif untuk meninjau scan ini sebagai pemeriksaan baru. Jika membuat sesi baru, scan menjadi baseline.</p><label className="mt-5 grid gap-2 text-sm font-semibold">Sesi progres aktif<select className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm font-normal" value={targetProgressId} onChange={event => setTargetProgressId(event.target.value)}><option value="">Buat sesi baru (scan ini menjadi baseline)</option>{progressOptions.map(progress => <option key={progress.id} value={progress.id}>Mulai {new Date(progress.startedAt).toLocaleDateString('id-ID')} · {progress.status === 'active' ? 'Active' : 'Completed'}</option>)}</select></label><p className="mt-2 text-xs text-gray-500">Foto scan lama tidak tersedia untuk disimpan; sesi aktif akan memakai hasil analisis dan meminta persetujuan sebelum menambah riwayat.</p><div className="mt-6 flex justify-end gap-2"><button type="button" onClick={() => setScanToLink(null)} disabled={isLinking} className="rounded-xl border px-4 py-2.5 text-sm">Batal</button><button type="button" onClick={addScanToProgress} disabled={isLinking} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{isLinking ? 'Menyiapkan…' : targetProgressId ? 'Review & tambahkan' : 'Buat sesi baru'}</button></div></section></div>}
 
         {/* MODAL DETAIL ANALISIS */}
         {selectedDetail && (
@@ -356,6 +366,10 @@ export default function SkinAnalysisHistoryPage() {
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
+              </div>
+
+              <div className="mb-6 overflow-hidden rounded-2xl bg-slate-100">
+                {selectedDetail.progressLog?.photo ? <img src={`/api/skin-progress/${selectedDetail.progressLog.progressId}/photos/${selectedDetail.progressLog.id}`} alt="Foto pemeriksaan privat" className="max-h-[65vh] w-full bg-slate-100 object-contain"/> : <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-slate-400"><svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M4 7h3l2-2h6l2 2h3v12H4zM12 10a3 3 0 100 6 3 3 0 000-6z"/></svg></span><p className="mt-3 text-sm font-semibold text-slate-700">Foto pemeriksaan tidak tersedia</p><p className="mt-1 text-xs text-slate-500">Foto tidak disimpan untuk scan ini.</p></div>}
               </div>
 
               {/* Summary */}

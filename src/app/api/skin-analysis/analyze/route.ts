@@ -362,7 +362,7 @@ Return ONLY valid JSON matching this exact schema:
     // 6. PENYIMPANAN DATA (User Terautentikasi)
     let savedAnalysisId: string | null = null;
 
-    try {
+    if (body.draftOnly !== true) try {
       const saved = await prisma.skinAnalysis.create({
         data: {
           userId: currentUser.id,

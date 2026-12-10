@@ -42,44 +42,45 @@ model Ingredient {
 }
 
 model Benefit {
-  id          String           @id @default(uuid())
-  name        String           @unique
+  id          String              @id @default(uuid())
+  name        String              @unique
   description String?
   ingredients IngredientBenefit[]
-  createdAt   DateTime         @default(now()) @map("created_at")
-  updatedAt   DateTime         @updatedAt @map("updated_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
 
   @@map("benefits")
 }
 
 model Product {
-  id             String   @id @default(uuid())
-  barcode        String?  @unique
-  name           String
-  description    String?  @db.Text
-  size           String?
-  price          Decimal? @db.Decimal(10, 2)
-  imageUrl       String?  @map("image_url")
-  purchaseUrl    String?  @map("purchase_url")
-  skinTypes      String[] @map("skin_types")
-  
+  id          String   @id @default(uuid())
+  barcode     String?  @unique
+  name        String
+  description String?  @db.Text
+  size        String?
+  price       Decimal? @db.Decimal(10, 2)
+  imageUrl    String?  @map("image_url")
+  purchaseUrl String?  @map("purchase_url")
+  skinTypes   String[] @map("skin_types")
+
   // BPOM Fields
-  bpomNumber     String?  @map("bpom_number")
-  bpomStatus     String   @default("unverified") @map("bpom_status") 
-  bpomUrl        String?  @map("bpom_url")
+  bpomNumber     String?   @map("bpom_number")
+  bpomStatus     String    @default("unverified") @map("bpom_status")
+  bpomUrl        String?   @map("bpom_url")
   bpomVerifiedAt DateTime? @map("bpom_verified_at")
 
   // Relations
-  brandId        String   @map("brand_id")
-  brand          Brand    @relation(fields: [brandId], references: [id])
-  
-  categoryId     String   @map("category_id")
-  category       Category @relation(fields: [categoryId], references: [id])
-  
-  ingredients    ProductIngredient[]
+  brandId String @map("brand_id")
+  brand   Brand  @relation(fields: [brandId], references: [id])
 
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  categoryId String   @map("category_id")
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  ingredients       ProductIngredient[]
+  progressSnapshots SkinProgressProduct[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("products")
 }
@@ -89,34 +90,33 @@ model ProductIngredient {
   product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   ingredientId String     @map("ingredient_id")
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
-  
+
   @@id([productId, ingredientId])
   @@map("product_ingredients")
 }
-
 
 model IngredientBenefit {
   ingredientId String     @map("ingredient_id")
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
   benefitId    String     @map("benefit_id")
   benefit      Benefit    @relation(fields: [benefitId], references: [id], onDelete: Cascade)
-  
+
   @@id([ingredientId, benefitId])
   @@map("ingredient_benefits")
 }
 
 model User {
-  id           String        @id @default(uuid())
-  username     String        @unique
-  email        String?       @unique
+  id           String         @id @default(uuid())
+  username     String         @unique
+  email        String?        @unique
   name         String?
   password     String
-  role         String        @default("user")
+  role         String         @default("user")
   chatSessions ChatSession[]
   skinAnalyses SkinAnalysis[]
   skinProgress SkinProgress[]
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
 
   @@map("users")
 }
@@ -137,27 +137,27 @@ model ChatMessage {
   id        String      @id @default(uuid())
   sessionId String      @map("session_id")
   session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  role      String      // "user" or "assistant"
+  role      String // "user" or "assistant"
   content   String      @db.Text
-  metadata  Json?       // for recommended products list
+  metadata  Json? // for recommended products list
   createdAt DateTime    @default(now()) @map("created_at")
 
   @@map("chat_messages")
 }
 
 model SkinAnalysis {
-  id                  String   @id @default(uuid())
-  userId              String?  @map("user_id")
-  user                User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String           @id @default(uuid())
+  userId              String?          @map("user_id")
+  user                User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
   progressLog         SkinProgressLog?
-  estimatedSkinType   String   @map("estimated_skin_type")
-  confidence          String   @default("Medium")
-  overallSummary      String   @db.Text @map("overall_summary")
-  analysisResult      Json     @map("analysis_result")
-  recommendedProducts Json?    @map("recommended_products")
-  imageUrl            String?  @map("image_url")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  estimatedSkinType   String           @map("estimated_skin_type")
+  confidence          String           @default("Medium")
+  overallSummary      String           @map("overall_summary") @db.Text
+  analysisResult      Json             @map("analysis_result")
+  recommendedProducts Json?            @map("recommended_products")
+  imageUrl            String?          @map("image_url")
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
 
   @@map("skin_analyses")
 }
@@ -180,24 +180,32 @@ model SkinProgress {
 }
 
 model SkinProgressLog {
-  id             String                @id @default(uuid())
-  progressId     String                @map("progress_id")
-  progress       SkinProgress          @relation(fields: [progressId], references: [id], onDelete: Cascade)
-  analysisId     String?               @unique @map("analysis_id")
-  analysis       SkinAnalysis?         @relation(fields: [analysisId], references: [id], onDelete: SetNull)
-  isBaseline     Boolean               @default(false) @map("is_baseline")
-  checkedAt      DateTime              @default(now()) @map("checked_at")
-  estimatedSkinType String             @map("estimated_skin_type")
-  confidence     String
-  overallSummary String                @db.Text @map("overall_summary")
-  routineUsed    String?               @db.Text @map("routine_used")
-  newProducts    String?               @db.Text @map("new_products")
-  reaction       String?               @db.Text
-  additionalNote String?               @db.Text @map("additional_note")
-  findings       SkinProgressFinding[]
-  photo          SkinProgressPhoto?
-  createdAt      DateTime              @default(now()) @map("created_at")
+  id                String                @id @default(uuid())
+  progressId        String                @map("progress_id")
+  progress          SkinProgress          @relation(fields: [progressId], references: [id], onDelete: Cascade)
+  analysisId        String?               @unique @map("analysis_id")
+  analysis          SkinAnalysis?         @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+  isBaseline        Boolean               @default(false) @map("is_baseline")
+  checkedAt         DateTime              @default(now()) @map("checked_at")
+  estimatedSkinType String                @map("estimated_skin_type")
+  confidence        String
+  overallSummary    String                @map("overall_summary") @db.Text
+  routineUsed       String?               @map("routine_used") @db.Text
+  newProducts       String?               @map("new_products") @db.Text
+  reaction          String?               @db.Text
+  additionalNote    String?               @map("additional_note") @db.Text
+  findings          SkinProgressFinding[]
+  photo             SkinProgressPhoto?
+  entryDate         DateTime?             @map("entry_date") @db.Date
+  feltConcerns      String[]              @default([]) @map("felt_concerns")
+  feltCondition     String?               @map("felt_condition") @db.Text
+  selfTrend         String?               @map("self_trend")
+  aiEvaluation      String?               @map("ai_evaluation") @db.Text
+  nextRoutine       Json?                 @map("next_routine")
+  productsUsed      SkinProgressProduct[]
+  createdAt         DateTime              @default(now()) @map("created_at")
 
+  @@unique([progressId, entryDate])
   @@index([progressId, checkedAt])
   @@map("skin_progress_logs")
 }
@@ -212,9 +220,29 @@ model SkinProgressFinding {
   observation String          @db.Text
   area        String          @db.Text
   confidence  String
+  status      String          @default("present")
 
   @@unique([logId, key])
   @@map("skin_progress_findings")
+}
+
+model SkinProgressProduct {
+  id        String          @id @default(uuid())
+  logId     String          @map("log_id")
+  log       SkinProgressLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  productId String?         @map("product_id")
+  product   Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  brand     String?
+  category  String?
+  timeOfDay String          @map("time_of_day")
+  position  Int             @default(0)
+  isCustom  Boolean         @default(false) @map("is_custom")
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  @@unique([logId, timeOfDay, position])
+  @@index([logId, timeOfDay])
+  @@map("skin_progress_products")
 }
 
 model SkinProgressPhoto {

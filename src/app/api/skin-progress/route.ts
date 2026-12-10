@@ -13,7 +13,7 @@ export async function GET(request: Request) {
   try {
     const progress = await prisma.skinProgress.findMany({
       where: { userId: auth.user.id }, orderBy: { startedAt: 'desc' },
-      include: { logs: { orderBy: { checkedAt: 'asc' }, include: { findings: true, photo: { select: { id: true } } } } },
+      include: { logs: { orderBy: { checkedAt: 'asc' }, include: { findings: true, productsUsed: { orderBy: [{ timeOfDay: 'asc' }, { position: 'asc' }] }, photo: { select: { id: true } } } } },
     });
     return NextResponse.json({ success: true, progress });
   } catch (error) {

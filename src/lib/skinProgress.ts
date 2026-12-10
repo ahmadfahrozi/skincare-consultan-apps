@@ -5,6 +5,7 @@ export type ProgressFindingInput = {
   observation: string;
   area: string;
   confidence: string;
+  status: string;
 };
 
 export function getProgressFindings(value: unknown): ProgressFindingInput[] {
@@ -19,6 +20,7 @@ export function getProgressFindings(value: unknown): ProgressFindingInput[] {
       key: text('key', `finding-${index}`), label: text('label', 'Temuan visual'),
       severity: text('severity', 'Unknown'), observation: text('observation', 'Tidak ada detail pengamatan.'),
       area: text('area', 'Tidak disebutkan'), confidence: text('confidence', 'Low'),
+      status: text('status', 'present'),
     }];
   });
 }

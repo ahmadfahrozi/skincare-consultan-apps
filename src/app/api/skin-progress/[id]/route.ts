@@ -9,7 +9,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const progress = await prisma.skinProgress.findFirst({
       where: { id, userId: auth.user.id },
-      include: { logs: { orderBy: { checkedAt: 'asc' }, include: { findings: true, photo: { select: { id: true, mimeType: true } } } } },
+      include: { logs: { orderBy: { checkedAt: 'asc' }, include: { findings: true, productsUsed: { orderBy: [{ timeOfDay: 'asc' }, { position: 'asc' }] }, photo: { select: { id: true, mimeType: true } } } } },
     });
     if (!progress) return NextResponse.json({ error: 'Sesi progres tidak ditemukan.' }, { status: 404 });
     return NextResponse.json({ success: true, progress });
