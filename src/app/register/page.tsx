@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
-export default function RegisterPage() {
+function RegisterForm() {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -13,6 +13,12 @@ export default function RegisterPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/admin')
+      ? rawRedirect
+      : null;
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +55,7 @@ export default function RegisterPage() {
       if (!res.ok) {
         setErrorMsg(data.error || 'Terjadi kesalahan saat pendaftaran.');
       } else {
-        router.push('/profile');
+        router.push(redirectTo || '/profile');
         router.refresh();
       }
     } catch {
@@ -192,12 +198,23 @@ export default function RegisterPage() {
         {/* Footer Link to Login */}
         <div className="mt-8 pt-6 border-t border-gray-100 text-center text-sm text-gray-500">
           Sudah memiliki akun?{' '}
-          <Link href="/login" className="font-bold text-emerald-600 hover:text-emerald-700 transition-colors">
+          <Link
+            href={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'}
+            className="font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
+          >
             Masuk di sini
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center text-sm text-gray-500">Memuat halaman pendaftaran...</div>}>
+      <RegisterForm />
+    </Suspense>
   );
 }
 

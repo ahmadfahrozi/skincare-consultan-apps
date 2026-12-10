@@ -1,0 +1,20 @@
+⚠ Attempted to load @next/swc-win32-x64-msvc, but an error occurred: \\?\D:\project\skincareapp\node_modules\@next\swc-win32-x64-msvc\next-swc.win32-x64-msvc.node is not a valid Win32 application.
+\\?\D:\project\skincareapp\node_modules\@next\swc-win32-x64-msvc\next-swc.win32-x64-msvc.node
+[Gemini Test Error]: Error [ApiError]: {"error":{"code":404,"message":"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-started).","status":"NOT_FOUND"}}
+    at dM (D:\project\skincareapp\.next\server\chunks\1357.js:1:240211)
+    at async (D:\project\skincareapp\.next\server\chunks\1357.js:1:234832)
+    at async d_.generateContent (D:\project\skincareapp\.next\server\chunks\1357.js:1:270326)
+    at async f (D:\project\skincareapp\.next\server\app\api\ai\test\route.js:1:8571)
+    at async Y (D:\project\skincareapp\.next\server\app\api\ai\test\route.js:1:4650)
+    at async Z (D:\project\skincareapp\.next\server\app\api\ai\test\route.js:1:5717) {
+  status: 404
+}
+Gemini Vision API Error: Error [ApiError]: {"error":{"code":404,"message":"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-started).","status":"NOT_FOUND"}}
+    at dM (D:\project\skincareapp\.next\server\chunks\1357.js:1:240211)
+    at async (D:\project\skincareapp\.next\server\chunks\1357.js:1:234832)
+    at async d_.generateContent (D:\project\skincareapp\.next\server\chunks\1357.js:1:270326)
+    at async k (D:\project\skincareapp\.next\server\app\api\skin-analysis\analyze\route.js:64:118)
+    at async Y (D:\project\skincareapp\.next\server\app\api\skin-analysis\analyze\route.js:1:4889)
+    at async Z (D:\project\skincareapp\.next\server\app\api\skin-analysis\analyze\route.js:1:5956) {
+  status: 404
+}

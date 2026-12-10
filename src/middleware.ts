@@ -37,7 +37,53 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Proteksi Halaman Frontend Admin: /admin/:path*
+  // 2. Proteksi endpoint API Face Scan: /api/skin-analysis/:path*
+  if (pathname.startsWith('/api/skin-analysis')) {
+    const token =
+      request.cookies.get(AUTH_COOKIE_NAME)?.value ||
+      request.cookies.get(LEGACY_ADMIN_COOKIE)?.value ||
+      request.headers.get('authorization')?.replace('Bearer ', '');
+
+    if (!token) {
+      return NextResponse.json(
+        { error: 'Silakan masuk terlebih dahulu untuk menggunakan fitur Face Scan.' },
+        { status: 401 }
+      );
+    }
+
+    const payload = await verifyToken(token);
+    if (!payload) {
+      return NextResponse.json(
+        { error: 'Sesi tidak valid atau telah kedaluwarsa. Silakan masuk kembali.' },
+        { status: 401 }
+      );
+    }
+
+    return NextResponse.next();
+  }
+
+  // 3. Proteksi Halaman Frontend Face Scan: /skin-analysis dan /skin-analysis/:path*
+  if (pathname.startsWith('/skin-analysis')) {
+    const token =
+      request.cookies.get(AUTH_COOKIE_NAME)?.value ||
+      request.cookies.get(LEGACY_ADMIN_COOKIE)?.value;
+
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('redirect', pathname);
+
+    if (!token) {
+      return NextResponse.redirect(loginUrl);
+    }
+
+    const payload = await verifyToken(token);
+    if (!payload) {
+      return NextResponse.redirect(loginUrl);
+    }
+
+    return NextResponse.next();
+  }
+
+  // 4. Proteksi Halaman Frontend Admin: /admin/:path*
   if (pathname.startsWith('/admin')) {
     // Lewatkan halaman login admin
     if (pathname === '/admin/login') {
@@ -74,5 +120,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: [
+    '/admin/:path*',
+    '/api/admin/:path*',
+    '/skin-analysis',
+    '/skin-analysis/:path*',
+    '/api/skin-analysis',
+    '/api/skin-analysis/:path*',
+  ],
 };

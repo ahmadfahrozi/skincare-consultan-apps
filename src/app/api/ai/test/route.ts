@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { geminiClient, GEMINI_DEFAULT_MODEL } from '@/lib/ai/gemini';
+import { geminiClient, GEMINI_DEFAULT_MODEL, hasGeminiApiKey } from '@/lib/ai/gemini';
 
 export async function GET() {
   try {
     // 1. Cek ketersediaan API key
-    if (!process.env.GEMINI_API_KEY) {
+    if (!hasGeminiApiKey) {
       return NextResponse.json(
         { 
           success: false, 

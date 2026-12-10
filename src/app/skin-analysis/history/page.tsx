@@ -4,6 +4,16 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+interface WorkflowData {
+  findings?: Array<{ key?: string; label?: string; observation?: string }>;
+  priorities?: string[];
+  validations?: Record<string, { status?: string; correction?: string }>;
+  recommendations?: Array<{ id: string; name: string; brand?: string; category?: string }>;
+  selectedProducts?: string[];
+  plan?: { morning?: string; evening?: string };
+  addedToProgressAt?: string;
+}
+
 interface HistoryItem {
   id: string;
   estimatedSkinType: string;
@@ -11,6 +21,7 @@ interface HistoryItem {
   overallSummary: string;
   createdAt: string;
   updatedAt: string;
+  analysisResult?: { workflow?: WorkflowData };
 }
 
 interface FullAnalysisDetail {
@@ -31,6 +42,7 @@ interface FullAnalysisDetail {
     observations: string[];
     recommendations: string[];
     limitations: string[];
+    workflow?: WorkflowData;
   };
   recommendedProducts: Array<{
     id: string;
@@ -53,6 +65,8 @@ export default function SkinAnalysisHistoryPage() {
   const [selectedDetail, setSelectedDetail] = useState<FullAnalysisDetail | null>(null);
   const [isDetailLoading, setIsDetailLoading] = useState<boolean>(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const getWorkflow = (item: HistoryItem | FullAnalysisDetail) => item.analysisResult?.workflow;
+  const selectedProductsFor = (workflow?: WorkflowData) => workflow?.recommendations?.filter(product => workflow.selectedProducts?.includes(product.id)) || [];
 
   const fetchHistory = async () => {
     setIsLoading(true);
@@ -215,10 +229,11 @@ export default function SkinAnalysisHistoryPage() {
                 className="bg-white p-5 sm:p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1.5">
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
                       Tipe: {item.estimatedSkinType}
                     </span>
+                    {getWorkflow(item)?.addedToProgressAt && <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">Ditambahkan ke progres</span>}
                     <span className="text-xs text-gray-400">
                       • {new Date(item.createdAt).toLocaleDateString('id-ID', {
                         day: 'numeric',
@@ -232,6 +247,11 @@ export default function SkinAnalysisHistoryPage() {
                   <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed">
                     {item.overallSummary}
                   </p>
+                  {getWorkflow(item) && <div className="mt-2 space-y-1 text-xs text-gray-600">
+                    <p><b>Temuan:</b> {getWorkflow(item)?.findings?.length ? getWorkflow(item)?.findings?.map(finding => finding.label).filter(Boolean).join(', ') : 'Tidak ada temuan tersimpan'}</p>
+                    <p><b>Prioritas:</b> {getWorkflow(item)?.priorities?.length ? getWorkflow(item)?.priorities?.join(', ') : 'Belum ada prioritas dipilih'}</p>
+                    <p><b>Produk pilihan:</b> {selectedProductsFor(getWorkflow(item)).length ? selectedProductsFor(getWorkflow(item)).map(product => product.name).join(', ') : 'Tidak ada produk tambahan'}</p>
+                  </div>}
                 </div>
 
                 <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
@@ -266,6 +286,7 @@ export default function SkinAnalysisHistoryPage() {
                   <span className="text-xs text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full">
                     Tipe Kulit: {selectedDetail.estimatedSkinType}
                   </span>
+                  {selectedDetail.analysisResult?.workflow?.addedToProgressAt && <span className="ml-2 text-xs text-blue-700 font-bold bg-blue-50 px-2.5 py-0.5 rounded-full">Ditambahkan ke progres</span>}
                   <h3 className="text-xl font-extrabold text-gray-900 mt-1">
                     Detail Riwayat Analisis Kulit
                   </h3>
@@ -291,6 +312,25 @@ export default function SkinAnalysisHistoryPage() {
                   {selectedDetail.overallSummary}
                 </p>
               </div>
+
+              {selectedDetail.analysisResult?.workflow && <div className="mb-6 space-y-4">
+                <section className="rounded-xl border border-gray-100 p-4">
+                  <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">Masalah yang ditemukan dan diprioritaskan</h4>
+                  <ul className="space-y-2 text-sm text-gray-700">{(selectedDetail.analysisResult.workflow.findings || []).map((finding, index) => {
+                    const status = finding.key ? selectedDetail.analysisResult.workflow?.validations?.[finding.key]?.status : undefined;
+                    return <li key={finding.key || index}><b>{finding.label || 'Temuan'}</b>{status ? ` · ${status === 'confirmed' ? 'Dikonfirmasi' : status === 'rejected' ? 'Dikoreksi' : 'Belum yakin'}` : ''}{finding.observation ? <span className="block text-xs text-gray-500">{finding.observation}</span> : null}</li>;
+                  })}</ul>
+                  <p className="mt-3 text-xs text-gray-500"><b>Prioritas:</b> {selectedDetail.analysisResult.workflow.priorities?.join(', ') || 'Belum ada prioritas'}</p>
+                </section>
+                <section className="rounded-xl border border-gray-100 p-4">
+                  <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">Produk yang dipilih</h4>
+                  {selectedProductsFor(selectedDetail.analysisResult.workflow).length ? <ul className="space-y-1 text-sm text-gray-700">{selectedProductsFor(selectedDetail.analysisResult.workflow).map(product => <li key={product.id}>{product.name}{product.brand ? ` · ${product.brand}` : ''}{product.category ? ` · ${product.category}` : ''}</li>)}</ul> : <p className="text-sm text-gray-500">Tidak ada produk rekomendasi tambahan yang dipilih.</p>}
+                </section>
+                {(selectedDetail.analysisResult.workflow.plan?.morning || selectedDetail.analysisResult.workflow.plan?.evening) && <section className="rounded-xl border border-gray-100 p-4">
+                  <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-gray-400">Rencana pemakaian tersimpan</h4>
+                  <p className="whitespace-pre-line text-sm text-gray-700"><b>Pagi</b>{'\n'}{selectedDetail.analysisResult.workflow.plan.morning || 'Belum ada langkah.'}{'\n\n'}<b>Malam</b>{'\n'}{selectedDetail.analysisResult.workflow.plan.evening || 'Belum ada langkah.'}</p>
+                </section>}
+              </div>}
 
               {/* Temuan Parameter */}
               <div className="grid grid-cols-2 gap-3 mb-6 text-xs">

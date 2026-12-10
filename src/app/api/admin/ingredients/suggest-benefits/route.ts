@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { geminiClient, GEMINI_DEFAULT_MODEL } from '@/lib/ai/gemini';
+import { geminiClient, GEMINI_DEFAULT_MODEL, hasGeminiApiKey } from '@/lib/ai/gemini';
 import { requireAdmin } from '@/lib/auth';
 
 export async function POST(request: Request) {
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     }
 
     // Pastikan API key tersedia di server.
-    if (!process.env.GEMINI_API_KEY) {
+    if (!hasGeminiApiKey) {
       return NextResponse.json(
         { error: 'AI tidak tersedia saat ini. Ingredient tetap dapat digunakan dan benefit dapat dikonfigurasi secara manual.' }, 
         { status: 503 }

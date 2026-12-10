@@ -1,15 +1,21 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
-export default function LoginPage() {
+function LoginForm() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawRedirect = searchParams.get('redirect');
+  const redirectTo =
+    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : null;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,7 +34,9 @@ export default function LoginPage() {
       if (!res.ok) {
         setErrorMsg(data.error || 'Username/email atau password tidak sesuai.');
       } else {
-        if (data.role === 'admin') {
+        if (redirectTo && (!redirectTo.startsWith('/admin') || data.role === 'admin')) {
+          router.push(redirectTo);
+        } else if (data.role === 'admin') {
           router.push('/admin/dashboard');
         } else {
           router.push('/profile');
@@ -61,6 +69,13 @@ export default function LoginPage() {
             Masuk untuk menyimpan riwayat konsultasi skincare dan rekomendasi produk
           </p>
         </div>
+
+        {/* Notice if redirected from Face Scan */}
+        {redirectTo?.startsWith('/skin-analysis') && !errorMsg && (
+          <div className="mb-6 p-4 bg-emerald-50 text-emerald-800 text-sm font-medium rounded-2xl border border-emerald-100 text-center animate-in fade-in">
+            Silakan masuk terlebih dahulu untuk menggunakan fitur Face Scan & Analisis Kulit.
+          </div>
+        )}
 
         {/* Error Alert */}
         {errorMsg && (
@@ -127,12 +142,23 @@ export default function LoginPage() {
         {/* Footer Link to Register */}
         <div className="mt-8 pt-6 border-t border-gray-100 text-center text-sm text-gray-500">
           Belum memiliki akun?{' '}
-          <Link href="/register" className="font-bold text-emerald-600 hover:text-emerald-700 transition-colors">
+          <Link
+            href={redirectTo ? `/register?redirect=${encodeURIComponent(redirectTo)}` : '/register'}
+            className="font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
+          >
             Daftar sekarang
           </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center text-sm text-gray-500">Memuat halaman masuk...</div>}>
+      <LoginForm />
+    </Suspense>
   );
 }
 

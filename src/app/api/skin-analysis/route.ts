@@ -23,6 +23,8 @@ export async function GET(request: Request) {
         estimatedSkinType: true,
         confidence: true,
         overallSummary: true,
+        analysisResult: true,
+        recommendedProducts: true,
         createdAt: true,
         updatedAt: true,
       },
