@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
-import { getProgressFindings } from '@/lib/skinProgress';
+import { getProgressFindings, jakartaDateFromKey, jakartaDateKey } from '@/lib/skinProgress';
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
@@ -19,6 +19,8 @@ export async function POST(request: Request) {
     const demo = analysisResult.demo && typeof analysisResult.demo === 'object' ? analysisResult.demo as Record<string, unknown> : {};
     const isDemo = demo.isSimulated === true;
     const findingData = getProgressFindings(analysisResult);
+    const entryDateKey = jakartaDateKey(analysis.createdAt);
+    const entryDate = jakartaDateFromKey(entryDateKey);
 
     if (typeof body.progressId === 'string') {
       const progress = await prisma.skinProgress.findFirst({ where: { id: body.progressId, userId: auth.user.id }, select: { id: true, status: true } });
@@ -26,6 +28,7 @@ export async function POST(request: Request) {
       if (progress.status !== 'active') return NextResponse.json({ error: 'Pilih sesi progres yang masih aktif.' }, { status: 409 });
       const log = await prisma.skinProgressLog.create({ data: {
         progressId: progress.id, analysisId: analysis.id, isBaseline: false, checkedAt: analysis.createdAt,
+        entryDate, source: 'face_scan',
         estimatedSkinType: analysis.estimatedSkinType, confidence: analysis.confidence, overallSummary: analysis.overallSummary,
         findings: { create: findingData },
       } });
@@ -36,6 +39,7 @@ export async function POST(request: Request) {
       userId: auth.user.id, status: 'active', isDemo, startedAt: analysis.createdAt,
       logs: { create: {
         analysisId: analysis.id, isBaseline: true, checkedAt: analysis.createdAt,
+        entryDate, source: 'baseline',
         estimatedSkinType: analysis.estimatedSkinType, confidence: analysis.confidence, overallSummary: analysis.overallSummary,
         findings: { create: findingData },
       } },

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
+import { CloseIcon, FilterIcon, ShieldCheckIcon } from './ui/Icons';
 
 interface FilterOption {
   id: string;
@@ -15,7 +16,7 @@ const SKIN_TYPES = [
   'Kombinasi',
   'Sensitif',
   'Berjerawat',
-  'Semua Jenis Kulit'
+  'Semua Jenis Kulit',
 ];
 
 interface CatalogFilterProps {
@@ -37,30 +38,34 @@ interface CatalogFilterProps {
   };
 }
 
-export default function CatalogFilter({ brands, categories, ingredients, benefits, currentParams }: CatalogFilterProps) {
+export default function CatalogFilter({
+  brands,
+  categories,
+  ingredients,
+  benefits,
+  currentParams,
+}: CatalogFilterProps) {
   const router = useRouter();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-
-  // Local state for immediate form UI
   const [minPriceStr, setMinPriceStr] = useState(currentParams.minPrice?.toString() || '');
   const [maxPriceStr, setMaxPriceStr] = useState(currentParams.maxPrice?.toString() || '');
 
   const createQueryString = useCallback(
     (updates: Record<string, string | null>) => {
       const params = new URLSearchParams();
-      // Keep existing
       if (currentParams.q) params.set('q', currentParams.q);
       if (currentParams.brandId) params.set('brand', currentParams.brandId);
       if (currentParams.categoryId) params.set('category', currentParams.categoryId);
       if (currentParams.ingredientId) params.set('ingredient', currentParams.ingredientId);
       if (currentParams.benefitId) params.set('benefit', currentParams.benefitId);
       if (currentParams.skinType) params.set('skinType', currentParams.skinType);
-      if (currentParams.minPrice) params.set('minPrice', currentParams.minPrice.toString());
-      if (currentParams.maxPrice) params.set('maxPrice', currentParams.maxPrice.toString());
+      if (currentParams.minPrice !== undefined)
+        params.set('minPrice', currentParams.minPrice.toString());
+      if (currentParams.maxPrice !== undefined)
+        params.set('maxPrice', currentParams.maxPrice.toString());
       if (currentParams.bpom) params.set('bpom', currentParams.bpom);
       if (currentParams.sort) params.set('sort', currentParams.sort);
 
-      // Apply updates
       for (const [name, value] of Object.entries(updates)) {
         if (value === null || value === '') {
           params.delete(name);
@@ -78,161 +83,223 @@ export default function CatalogFilter({ brands, categories, ingredients, benefit
   };
 
   const handlePriceApply = () => {
-    router.push(`/products?${createQueryString({ minPrice: minPriceStr, maxPrice: maxPriceStr, page: '1' })}`);
+    router.push(
+      `/products?${createQueryString({ minPrice: minPriceStr, maxPrice: maxPriceStr, page: '1' })}`
+    );
   };
 
   const clearAll = () => {
+    setMinPriceStr('');
+    setMaxPriceStr('');
     router.push('/products');
   };
 
   const hasActiveFilters = Object.keys(currentParams).some(
-    k => k !== 'q' && k !== 'sort' && currentParams[k as keyof typeof currentParams] !== undefined
+    (k) => k !== 'q' && k !== 'sort' && currentParams[k as keyof typeof currentParams] !== undefined
   );
 
+  const selectClass =
+    'w-full px-3.5 py-2.5 bg-[#FAF8F4] border border-[#E7DFD2] rounded-xl text-sm text-[#1B1B19] focus:outline-none focus:ring-2 focus:ring-[#4A5D4B]/25 focus:border-[#4A5D4B] focus:bg-white cursor-pointer transition-colors';
+
   const renderFilterContent = () => (
-    <div className="flex flex-col gap-8">
-      {/* Sorting */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">Urutkan</h3>
-          {hasActiveFilters && (
-            <button onClick={clearAll} className="text-xs font-bold text-red-500 hover:text-red-700">
-              Hapus Filter
-            </button>
-          )}
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center justify-between pb-3 border-b border-[#EFEAE0]">
+        <div className="flex items-center gap-2">
+          <FilterIcon className="w-4 h-4 text-[#4A5D4B]" />
+          <h2 className="font-display text-sm font-bold text-[#1B1B19]">Filter & Urutkan</h2>
         </div>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="text-xs font-semibold text-[#A3483F] hover:underline cursor-pointer"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+
+      {/* Sort */}
+      <div>
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Urutkan
+        </label>
         <select
           value={currentParams.sort || 'relevance'}
           onChange={(e) => handleFilterChange('sort', e.target.value)}
-          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 cursor-pointer"
+          className={selectClass}
         >
-          <option value="relevance">Relevansi</option>
-          <option value="price_asc">Harga: Rendah ke Tinggi</option>
-          <option value="price_desc">Harga: Tinggi ke Rendah</option>
-          <option value="name_asc">Nama: A - Z</option>
+          <option value="relevance">Relevansi & Terbaru</option>
+          <option value="price_asc">Harga: Terendah</option>
+          <option value="price_desc">Harga: Tertinggi</option>
+          <option value="name_asc">Nama: A – Z</option>
         </select>
       </div>
 
-      {/* BPOM Verification Filter */}
-      <div>
-        <label className="flex items-center gap-3 cursor-pointer group">
-          <div className="relative flex items-center justify-center w-5 h-5 border-2 border-gray-200 rounded group-hover:border-emerald-500 transition-colors">
-            <input 
-              type="checkbox" 
-              className="peer sr-only"
-              checked={currentParams.bpom === 'verified'}
-              onChange={(e) => handleFilterChange('bpom', e.target.checked ? 'verified' : '')}
-            />
-            {currentParams.bpom === 'verified' && (
-               <svg className="w-3.5 h-3.5 text-emerald-600 pointer-events-none absolute" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
-            )}
+      {/* BPOM Toggle */}
+      <button
+        type="button"
+        onClick={() => handleFilterChange('bpom', currentParams.bpom === 'verified' ? '' : 'verified')}
+        className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+          currentParams.bpom === 'verified'
+            ? 'bg-[#ECF1EC] border-[#CED9CF] text-[#364637]'
+            : 'bg-[#FAF8F4] border-[#E7DFD2] text-[#1B1B19] hover:border-[#D0C6B4]'
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          <ShieldCheckIcon
+            className={`w-4 h-4 shrink-0 ${
+              currentParams.bpom === 'verified' ? 'text-[#364637]' : 'text-[#5E5C56]'
+            }`}
+          />
+          <div>
+            <span className="text-xs font-bold block">BPOM Verified</span>
+            <span className="text-[11px] opacity-75">Hanya produk terdaftar</span>
           </div>
-          <span className="text-sm font-medium text-gray-700 select-none">BPOM Verified Only</span>
-        </label>
-      </div>
-
-      <div className="w-full h-px bg-gray-100"></div>
-
-      {/* Tipe Kulit (Skin Type) Filter */}
-      <div>
-        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Tipe Kulit</h3>
-        <select
-          value={currentParams.skinType || ''}
-          onChange={(e) => handleFilterChange('skinType', e.target.value)}
-          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+        </div>
+        <div
+          className={`w-9 h-5 rounded-full transition-colors p-0.5 shrink-0 ${
+            currentParams.bpom === 'verified' ? 'bg-[#4A5D4B]' : 'bg-[#D6CBB8]'
+          }`}
         >
-          <option value="">Semua Tipe Kulit</option>
-          {SKIN_TYPES.map((type) => (
-            <option key={type} value={type}>{type}</option>
-          ))}
-        </select>
+          <div
+            className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+              currentParams.bpom === 'verified' ? 'translate-x-4' : 'translate-x-0'
+            }`}
+          />
+        </div>
+      </button>
+
+      {/* Skin Type */}
+      <div>
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Tipe Kulit
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {SKIN_TYPES.map((type) => {
+            const active = currentParams.skinType === type;
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => handleFilterChange('skinType', active ? '' : type)}
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#1B1B19] text-[#FAF8F4] border-[#1B1B19]'
+                    : 'bg-[#FAF8F4] text-[#5E5C56] border-[#E7DFD2] hover:border-[#C2B7A3] hover:text-[#1B1B19]'
+                }`}
+              >
+                {type}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Category */}
       <div>
-        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Kategori</h3>
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Kategori
+        </label>
         <select
           value={currentParams.categoryId || ''}
           onChange={(e) => handleFilterChange('category', e.target.value)}
-          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          className={selectClass}
         >
           <option value="">Semua Kategori</option>
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
           ))}
         </select>
       </div>
 
       {/* Brand */}
       <div>
-        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Brand</h3>
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Brand
+        </label>
         <select
           value={currentParams.brandId || ''}
           onChange={(e) => handleFilterChange('brand', e.target.value)}
-          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          className={selectClass}
         >
           <option value="">Semua Brand</option>
           {brands.map((b) => (
-            <option key={b.id} value={b.id}>{b.name}</option>
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
           ))}
         </select>
       </div>
 
       {/* Ingredient */}
       <div>
-        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Kandungan (Ingredient)</h3>
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Ingredients
+        </label>
         <select
           value={currentParams.ingredientId || ''}
           onChange={(e) => handleFilterChange('ingredient', e.target.value)}
-          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          className={selectClass}
         >
           <option value="">Semua Kandungan</option>
           {ingredients.map((i) => (
-            <option key={i.id} value={i.id}>{i.name}</option>
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
           ))}
         </select>
       </div>
 
-      {/* Benefit */}
+      {/* Benefit / Skin Concern */}
       <div>
-        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Manfaat (Benefit)</h3>
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Skin Concern / Manfaat
+        </label>
         <select
           value={currentParams.benefitId || ''}
           onChange={(e) => handleFilterChange('benefit', e.target.value)}
-          className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          className={selectClass}
         >
           <option value="">Semua Manfaat</option>
           {benefits.map((b) => (
-            <option key={b.id} value={b.id}>{b.name}</option>
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
           ))}
         </select>
       </div>
 
       {/* Price Range */}
       <div>
-        <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-4">Rentang Harga</h3>
-        <div className="flex items-center gap-2 mb-3">
+        <label className="block text-[10px] font-bold text-[#5E5C56] uppercase tracking-[0.16em] mb-2">
+          Rentang Harga (IDR)
+        </label>
+        <div className="flex items-center gap-2 mb-2.5">
           <input
             type="number"
             placeholder="Min"
             value={minPriceStr}
             onChange={(e) => setMinPriceStr(e.target.value)}
-            className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#E7DFD2] rounded-xl text-sm text-[#1B1B19] focus:outline-none focus:ring-2 focus:ring-[#4A5D4B]/25 focus:border-[#4A5D4B] focus:bg-white"
           />
-          <span className="text-gray-400">-</span>
+          <span className="text-[#8A877F]">–</span>
           <input
             type="number"
             placeholder="Max"
             value={maxPriceStr}
             onChange={(e) => setMaxPriceStr(e.target.value)}
-            className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full px-3 py-2 bg-[#FAF8F4] border border-[#E7DFD2] rounded-xl text-sm text-[#1B1B19] focus:outline-none focus:ring-2 focus:ring-[#4A5D4B]/25 focus:border-[#4A5D4B] focus:bg-white"
           />
         </div>
         <button
+          type="button"
           onClick={handlePriceApply}
-          className="w-full py-2 bg-gray-50 text-gray-900 text-sm font-semibold rounded-lg hover:bg-gray-100 transition-colors border border-gray-200"
+          className="w-full py-2.5 bg-[#1B1B19] text-[#FAF8F4] text-xs font-semibold rounded-xl hover:bg-[#4A5D4B] transition-colors cursor-pointer"
         >
-          Terapkan
+          Terapkan Harga
         </button>
       </div>
     </div>
@@ -240,36 +307,38 @@ export default function CatalogFilter({ brands, categories, ingredients, benefit
 
   return (
     <>
-      {/* Mobile Filter Button */}
-      <button 
+      {/* Mobile Filter Trigger */}
+      <button
+        type="button"
         onClick={() => setIsMobileOpen(true)}
-        className="lg:hidden w-full mb-6 flex items-center justify-center gap-2 py-3.5 bg-white border border-gray-200 rounded-xl shadow-sm text-sm font-semibold text-gray-900"
+        className="lg:hidden w-full mb-2 flex items-center justify-center gap-2 py-3.5 bg-white border border-[#E7DFD2] rounded-2xl shadow-xs text-sm font-semibold text-[#1B1B19]"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12v.01M12 4v4m0 8v4m4-12v.01M16 4v4m0 8v4M8 12v.01M8 4v4m0 8v4" /></svg>
-        Filters & Sort {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-emerald-500"></span>}
+        <FilterIcon className="w-4 h-4 text-[#4A5D4B]" />
+        <span>Filter & Urutkan</span>
+        {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-[#4A5D4B]" />}
       </button>
 
       {/* Desktop Sidebar */}
-      <div className="hidden lg:block bg-white p-6 rounded-3xl border border-gray-100 shadow-sm sticky top-28">
+      <div className="hidden lg:block bg-white p-5 rounded-[24px] border border-[#E7DFD2] shadow-xs sticky top-24">
         {renderFilterContent()}
       </div>
 
-      {/* Mobile Modal (Bottom Sheet style) */}
+      {/* Glassmorphic Mobile Drawer */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-gray-900/40 backdrop-blur-sm lg:hidden animate-in fade-in">
-          <div className="w-full max-w-sm bg-white h-full overflow-y-auto animate-in slide-in-from-right-full duration-300">
-            <div className="sticky top-0 bg-white z-10 px-6 py-5 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900">Filters & Sort</h2>
-              <button 
+        <div className="fixed inset-0 z-50 flex justify-end bg-[#171816]/40 backdrop-blur-md lg:hidden">
+          <div className="w-full max-w-[92vw] sm:max-w-sm glass-panel h-full overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 glass-nav z-10 px-5 py-4 flex items-center justify-between">
+              <h2 className="font-display text-base font-bold text-[#171816]">Filter &amp; Urutkan</h2>
+              <button
+                type="button"
                 onClick={() => setIsMobileOpen(false)}
-                className="p-2 bg-gray-50 text-gray-500 rounded-full hover:text-gray-900 transition-colors"
+                aria-label="Tutup filter"
+                className="p-2 bg-white border border-[#E7DFD2] text-[#5E5C56] rounded-full hover:text-[#171816]"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                <CloseIcon className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-6">
-              {renderFilterContent()}
-            </div>
+            <div className="p-5 sm:p-6">{renderFilterContent()}</div>
           </div>
         </div>
       )}

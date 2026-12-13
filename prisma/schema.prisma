@@ -201,7 +201,10 @@ model SkinProgressLog {
   feltCondition     String?               @map("felt_condition") @db.Text
   selfTrend         String?               @map("self_trend")
   aiEvaluation      String?               @map("ai_evaluation") @db.Text
+  productEvaluation String?               @map("product_evaluation") @db.Text
   nextRoutine       Json?                 @map("next_routine")
+  photoQuality      Json?                 @map("photo_quality")
+  source            String                @default("update")
   productsUsed      SkinProgressProduct[]
   createdAt         DateTime              @default(now()) @map("created_at")
 
@@ -221,6 +224,7 @@ model SkinProgressFinding {
   area        String          @db.Text
   confidence  String
   status      String          @default("present")
+  changeExplanation String?   @map("change_explanation") @db.Text
 
   @@unique([logId, key])
   @@map("skin_progress_findings")

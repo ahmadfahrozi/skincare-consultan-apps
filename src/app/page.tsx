@@ -1,131 +1,307 @@
 import { prisma } from '@/lib/prisma';
+import { getCurrentUser } from '@/lib/auth';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
+import {
+  ArrowRightIcon,
+  BottlePlaceholderIcon,
+  ScanFaceIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+} from '@/components/ui/Icons';
 
 export const dynamic = 'force-dynamic';
 
+type StoredRecommendedProduct = {
+  id: string;
+  name: string;
+  brand: string;
+  category: string;
+  price: number | null;
+  imageUrl: string | null;
+  bpomStatus?: string | null;
+};
+
 export default async function Home() {
-  // Fetch some categories and featured products for the landing page
-  const [categories, featuredProducts] = await Promise.all([
-    prisma.category.findMany({ 
+  const user = await getCurrentUser();
+
+  const [categories, featuredBrands, featuredProducts, latestAnalysis] = await Promise.all([
+    prisma.category.findMany({
       take: 8,
-      orderBy: { name: 'asc' }
+      orderBy: { name: 'asc' },
+      include: {
+        products: {
+          where: {
+            AND: [{ imageUrl: { not: null } }, { imageUrl: { not: '' } }],
+          },
+          take: 1,
+          orderBy: { createdAt: 'desc' },
+          select: { imageUrl: true },
+        },
+      },
+    }),
+    prisma.brand.findMany({
+      where: { products: { some: {} } },
+      take: 10,
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, logoUrl: true },
     }),
     prisma.product.findMany({
-      take: 4,
+      take: 8,
       where: {
         bpomStatus: 'verified',
         price: { not: null },
-        AND: [
-          { imageUrl: { not: null } },
-          { imageUrl: { not: '' } },
-          { description: { not: null } },
-          { description: { not: '' } }
-        ]
+        AND: [{ imageUrl: { not: null } }, { imageUrl: { not: '' } }],
       },
       orderBy: { createdAt: 'desc' },
       include: {
         brand: true,
         category: true,
-      }
-    })
+        ingredients: {
+          take: 2,
+          include: { ingredient: { select: { name: true } } },
+        },
+      },
+    }),
+    user
+      ? prisma.skinAnalysis.findFirst({
+          where: { userId: user.id },
+          orderBy: { createdAt: 'desc' },
+        })
+      : Promise.resolve(null),
   ]);
 
+  const personalRecommendations = Array.isArray(latestAnalysis?.recommendedProducts)
+    ? (latestAnalysis.recommendedProducts as unknown as StoredRecommendedProduct[]).slice(0, 4)
+    : [];
+
   return (
-    <div className="flex flex-col bg-white">
-      {/* Hero Section */}
-      <section className="relative px-4 pt-20 pb-28 md:pt-32 md:pb-40 overflow-hidden">
-        {/* Abstract Background Shapes */}
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
-          <div className="absolute top-[-10%] right-[-5%] w-[50%] md:w-[30%] aspect-square rounded-full bg-emerald-50/50 blur-3xl opacity-70"></div>
-          <div className="absolute bottom-[-10%] left-[-10%] w-[60%] md:w-[40%] aspect-square rounded-full bg-blue-50/50 blur-3xl opacity-70"></div>
-        </div>
+    <div className="flex flex-col">
+      {/* 1. Full-Bleed Editorial Hero (Futuristic Luxury Beauty-Tech) */}
+      <section className="relative px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-8">
+        <div className="max-w-7xl mx-auto">
+          <div className="relative rounded-[24px] sm:rounded-[34px] overflow-hidden border border-[#E7DFD2] bg-[#EDE5D8] min-h-[380px] sm:min-h-[480px] lg:min-h-[540px] flex items-center">
+            <img
+              src="/images/campaign-hero-wide.jpg"
+              alt="SKINCHECK Curated Skincare Editorial"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FAF8F4]/95 via-[#FAF8F4]/85 to-[#FAF8F4]/30 sm:via-[#FAF8F4]/58 sm:to-transparent" />
 
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-6xl font-extrabold text-gray-900 tracking-tight leading-tight mb-6">
-            Find Skincare <br className="hidden md:block" /> That Fits You
-          </h1>
-          <p className="text-lg md:text-xl text-gray-500 mb-10 max-w-2xl mx-auto leading-relaxed">
-            Discover skincare products based on ingredients, benefits, skin concerns, budget, and verified product information.
-          </p>
+            <div className="relative z-10 max-w-xl px-5 sm:px-10 lg:px-14 py-10 sm:py-12 space-y-4 sm:space-y-5 animate-fade-up">
+              <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-[#4A5D4B]">
+                Beauty Intelligence &amp; Curated Skincare
+              </p>
 
-          {/* Search Bar / CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-2xl mx-auto w-full">
-             <Link 
-               href="/products" 
-               className="w-full sm:w-auto px-8 py-4 bg-gray-900 text-white font-bold rounded-2xl hover:bg-gray-800 transition-all shadow-lg hover:shadow-xl text-center flex items-center justify-center gap-2 group"
-             >
-               Explore Products
-               <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
-             </Link>
-             <Link 
-               href="/verify" 
-               className="w-full sm:w-auto px-8 py-4 bg-white text-gray-900 font-bold rounded-2xl border-2 border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all text-center flex items-center justify-center gap-2"
-             >
-               Verify a Product
-               <svg className="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-             </Link>
-          </div>
+              <h1 className="font-editorial text-[34px] sm:text-5xl lg:text-[58px] font-semibold text-[#171816] leading-[1.04] tracking-tight">
+                Skincare, Curated With Precision.
+              </h1>
 
-          {/* Global Search Bar Placeholder/Entry point to catalog */}
-          <form action="/products" method="GET" className="mt-12 max-w-2xl mx-auto relative group">
-             <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-                <svg className="h-6 w-6 text-gray-400 group-focus-within:text-gray-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-             </div>
-             <input 
-                type="text" 
-                name="q"
-                placeholder="Search products, brands, ingredients..." 
-                className="w-full pl-14 pr-6 py-5 bg-white border-2 border-gray-100 rounded-3xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-gray-50 focus:border-gray-300 shadow-sm text-lg transition-all"
-             />
-          </form>
-        </div>
-      </section>
+              <p className="text-sm sm:text-base text-[#4A4944] max-w-md leading-relaxed">
+                Temukan formulasi yang selaras dengan kondisi kulitmu melalui kurasi produk BPOM dan analisis visual AI.
+              </p>
 
-      {/* Category Section */}
-      <section className="py-20 bg-gray-50/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Browse by Category</h2>
-            <p className="text-gray-500">Find exactly what you need for your skincare step.</p>
-          </div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {categories.length > 0 ? categories.map((cat) => (
-              <Link key={cat.id} href={`/products?category=${cat.id}`} className="bg-white border border-gray-100 p-6 rounded-3xl hover:border-emerald-200 hover:shadow-md transition-all group flex flex-col items-center text-center">
-                <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-4 group-hover:bg-emerald-50 transition-colors">
-                  <svg className="w-6 h-6 text-gray-400 group-hover:text-emerald-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
-                </div>
-                <span className="font-semibold text-gray-900">{cat.name}</span>
-              </Link>
-            )) : (
-              // Fallback if no categories
-              ['Facial Wash', 'Toner', 'Serum', 'Moisturizer'].map((name) => (
-                <div key={name} className="bg-white border border-gray-100 p-6 rounded-3xl flex flex-col items-center text-center opacity-50 cursor-not-allowed">
-                  <div className="w-12 h-12 bg-gray-50 rounded-full mb-4"></div>
-                  <span className="font-semibold text-gray-900">{name}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-12">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-4">Featured Products</h2>
-              <p className="text-gray-500">Discover popular skincare curated for you.</p>
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+                <Link
+                  href="/products"
+                  className="inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#171816] text-[#FAF8F4] text-xs sm:text-sm font-semibold hover:bg-[#4A5D4B] transition-colors"
+                >
+                  <span>Shop Skincare</span>
+                  <ArrowRightIcon className="w-4 h-4" />
+                </Link>
+                <Link
+                  href="/skin-analysis"
+                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-full glass-overlay text-[#171816] text-xs sm:text-sm font-semibold hover:bg-white transition-colors"
+                >
+                  <ScanFaceIcon className="w-4 h-4 text-[#4A5D4B]" />
+                  <span>Try Skin Analysis</span>
+                </Link>
+              </div>
             </div>
-            <Link href="/products" className="hidden md:flex items-center gap-2 text-gray-900 font-semibold hover:text-gray-600 transition-colors">
-              View all products
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Visual Skincare Categories (2-col 375px, 4-col tablet, 8-col desktop) */}
+      <section className="py-7 sm:py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between gap-4 mb-5 sm:mb-6">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#4A5D4B]">
+                Browse By Step
+              </p>
+              <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#171816] mt-0.5">
+                Kategori Skincare
+              </h2>
+            </div>
+            <Link
+              href="/products"
+              className="text-xs font-semibold text-[#354536] hover:underline inline-flex items-center gap-1 shrink-0"
+            >
+              <span>Semua</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
             </Link>
           </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-4">
+            {categories.map((cat) => {
+              const sampleImg = cat.products[0]?.imageUrl;
+              return (
+                <Link
+                  key={cat.id}
+                  href={`/products?category=${cat.id}`}
+                  className="group flex flex-col items-center text-center gap-2 min-w-0"
+                >
+                  <div className="w-full aspect-square rounded-2xl bg-[#F2ECE2] border border-[#E7DFD2] p-3.5 sm:p-3 flex items-center justify-center overflow-hidden group-hover:border-[#4A5D4B]/50 group-hover:bg-white transition-all">
+                    {sampleImg ? (
+                      <img
+                        src={sampleImg}
+                        alt={cat.name}
+                        className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <BottlePlaceholderIcon className="w-8 h-8 text-[#9E9585] group-hover:text-[#4A5D4B] transition-colors" />
+                    )}
+                  </div>
+                  <span className="text-xs font-semibold text-[#171816] group-hover:text-[#4A5D4B] transition-colors truncate w-full px-1">
+                    {cat.name}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Featured Collection & Promo Split Banners */}
+      <section className="py-5 sm:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+            <Link
+              href="/products?bpom=verified"
+              className="lg:col-span-7 group relative rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#E7DFD2] bg-[#EAE2D4] min-h-[250px] sm:min-h-[320px] flex items-end p-4 sm:p-6"
+            >
+              <img
+                src="/images/hero-editorial.jpg"
+                alt="BPOM Verified Skincare Collection"
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-103 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#171816]/55 via-transparent to-transparent" />
+
+              <div className="relative z-10 glass-overlay rounded-2xl p-4 sm:p-5 w-full sm:max-w-md flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#354536]">
+                    <ShieldCheckIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Verified Shelf</span>
+                  </span>
+                  <h3 className="font-editorial text-xl sm:text-2xl font-semibold text-[#171816] mt-0.5 truncate">
+                    Koleksi Terdaftar BPOM
+                  </h3>
+                  <p className="text-xs text-[#5E5C56] mt-0.5 line-clamp-2">
+                    Rangkaian skincare dengan status verifikasi resmi.
+                  </p>
+                </div>
+                <span className="w-9 h-9 rounded-full bg-[#171816] text-[#FAF8F4] flex items-center justify-center shrink-0 group-hover:bg-[#4A5D4B] transition-colors">
+                  <ArrowRightIcon className="w-4 h-4" />
+                </span>
+              </div>
+            </Link>
+
+            <Link
+              href="/consultant"
+              className="lg:col-span-5 group relative rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#E7DFD2] bg-[#E8E2D8] min-h-[250px] sm:min-h-[320px] flex items-end p-4 sm:p-6"
+            >
+              <img
+                src="/images/scan-editorial.jpg"
+                alt="AI Skincare Consultation"
+                className="absolute inset-0 w-full h-full object-cover group-hover:scale-103 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#171816]/65 via-transparent to-transparent" />
+
+              <div className="relative z-10 glass-dark text-[#FAF8F4] rounded-2xl p-4 sm:p-5 w-full flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#CED9CF]">
+                    <SparklesIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Personal Advisor</span>
+                  </span>
+                  <h3 className="font-editorial text-xl sm:text-2xl font-semibold mt-0.5 truncate">
+                    AI Skincare Consultant
+                  </h3>
+                  <p className="text-xs text-[#DED9CE] mt-0.5 line-clamp-2">
+                    Konsultasi kandungan aktif &amp; kecocokan produk katalog.
+                  </p>
+                </div>
+                <span className="w-9 h-9 rounded-full bg-[#FAF8F4] text-[#171816] flex items-center justify-center shrink-0 group-hover:bg-[#ECF1EC] transition-colors">
+                  <ArrowRightIcon className="w-4 h-4" />
+                </span>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Personalized Shelf (Only if user has real recommendations from latest scan) */}
+      {personalRecommendations.length > 0 && (
+        <section className="py-8 sm:py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#4A5D4B]">
+                  Tailored To Your Latest Scan · {latestAnalysis?.estimatedSkinType}
+                </p>
+                <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#171816] mt-0.5">
+                  Rekomendasi Untukmu
+                </h2>
+              </div>
+              <Link
+                href="/skin-analysis/history"
+                className="text-xs font-semibold text-[#354536] hover:underline inline-flex items-center gap-1 shrink-0"
+              >
+                <span>Detail</span>
+                <ArrowRightIcon className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+              {personalRecommendations.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  id={product.id}
+                  name={product.name}
+                  brand={product.brand}
+                  category={product.category}
+                  price={product.price}
+                  imageUrl={product.imageUrl}
+                  bpomStatus={product.bpomStatus}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 5. Curated Product Showcase (Sociolla 4-Col Grid) */}
+      <section className="py-8 sm:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between gap-4 mb-6">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#4A5D4B]">
+                Curated Selection
+              </p>
+              <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#171816] mt-0.5">
+                Produk Pilihan
+              </h2>
+            </div>
+            <Link
+              href="/products"
+              className="text-xs font-semibold text-[#171816] hover:text-[#4A5D4B] transition-colors inline-flex items-center gap-1.5 shrink-0"
+            >
+              <span>Lihat Semua</span>
+              <ArrowRightIcon className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
             {featuredProducts.map((product) => (
               <ProductCard
                 key={product.id}
@@ -133,71 +309,135 @@ export default async function Home() {
                 name={product.name}
                 brand={product.brand.name}
                 category={product.category.name}
-                price={Number(product.price)}
+                price={product.price ? Number(product.price) : null}
                 imageUrl={product.imageUrl}
                 bpomStatus={product.bpomStatus}
+                size={product.size}
+                keyIngredients={product.ingredients.map((pi) => pi.ingredient.name)}
               />
             ))}
           </div>
-          <div className="mt-10 text-center md:hidden">
-            <Link href="/products" className="inline-flex items-center gap-2 px-6 py-3 bg-gray-50 text-gray-900 font-semibold rounded-xl hover:bg-gray-100 transition-colors">
-              View all products
-            </Link>
-          </div>
         </div>
       </section>
 
-      {/* Value Proposition */}
-      <section className="py-24 bg-gray-900 text-white rounded-3xl mx-4 sm:mx-6 lg:mx-8 mb-24 overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/20 blur-[100px] rounded-full"></div>
-        <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
-          <h2 className="text-3xl md:text-4xl font-bold mb-16">Why use this platform?</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            <div className="flex flex-col items-center">
-              <div className="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center mb-6">
-                 <svg className="w-8 h-8 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+      {/* 6. Featured Brands Showcase */}
+      {featuredBrands.length > 0 && (
+        <section className="py-10 sm:py-12 bg-[#F2ECE2]/75 border-y border-[#E7DFD2]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#4A5D4B]">
+                  Official Directory
+                </p>
+                <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#171816] mt-0.5">
+                  Featured Brands
+                </h2>
               </div>
-              <h3 className="text-lg font-bold mb-3">Discover products easily</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">Search through thousands of products to find exactly what fits your needs.</p>
+              <Link
+                href="/products"
+                className="text-xs font-semibold text-[#354536] hover:underline inline-flex items-center gap-1 shrink-0"
+              >
+                <span>Jelajahi</span>
+                <ArrowRightIcon className="w-3.5 h-3.5" />
+              </Link>
             </div>
-            <div className="flex flex-col items-center">
-              <div className="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center mb-6">
-                 <svg className="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" /></svg>
-              </div>
-              <h3 className="text-lg font-bold mb-3">Explore ingredients</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">Understand the ingredients and benefits inside each product you apply.</p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
+              {featuredBrands.map((brand) => (
+                <Link
+                  key={brand.id}
+                  href={`/products?brand=${brand.id}`}
+                  className="group luxury-card rounded-2xl h-16 sm:h-20 px-3 sm:px-4 flex items-center justify-center text-center editorial-card-hover min-w-0"
+                >
+                  {brand.logoUrl ? (
+                    <img
+                      src={brand.logoUrl}
+                      alt={brand.name}
+                      className="max-h-8 max-w-[110px] object-contain opacity-85 group-hover:opacity-100 transition-opacity"
+                    />
+                  ) : (
+                    <span className="font-editorial text-sm sm:text-base lg:text-lg font-semibold tracking-[0.1em] uppercase text-[#171816] group-hover:text-[#4A5D4B] transition-colors truncate w-full">
+                      {brand.name}
+                    </span>
+                  )}
+                </Link>
+              ))}
             </div>
-            <div className="flex flex-col items-center">
-              <div className="w-16 h-16 bg-white/10 rounded-2xl flex items-center justify-center mb-6">
-                 <svg className="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+          </div>
+        </section>
+      )}
+
+      {/* 7. Futuristic Skin Analysis Campaign Section */}
+      <section className="py-10 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative rounded-[28px] sm:rounded-[34px] overflow-hidden border border-[#E7DFD2] bg-[#171816] text-[#FAF8F4]">
+            {/* Subtle ambient olive radial glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(74,93,75,0.35)_0%,transparent_70%)]"
+            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 items-center relative z-10">
+              <div className="lg:col-span-7 p-6 sm:p-10 lg:p-14 space-y-5 sm:space-y-6">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CED9CF]">
+                  <ScanFaceIcon className="w-3.5 h-3.5" />
+                  <span>Visual Skin Diagnostic</span>
+                </div>
+
+                <h2 className="font-editorial text-3xl sm:text-4xl lg:text-[44px] font-semibold leading-[1.08] tracking-tight">
+                  Kenali Kondisi Kulitmu dalam Hitungan Detik.
+                </h2>
+
+                <p className="text-xs sm:text-sm text-[#CFC9BE] max-w-lg leading-relaxed">
+                  Unggah foto wajah atau gunakan kamera untuk meninjau indikator visual kulit, memilih prioritas perawatan, dan menyusun rutinitas pagi–malam.
+                </p>
+
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 max-w-md pt-1">
+                  {[
+                    { num: '01', label: 'Face Scan' },
+                    { num: '02', label: 'Visual Chart' },
+                    { num: '03', label: 'My Routine' },
+                  ].map((item) => (
+                    <div
+                      key={item.num}
+                      className="rounded-xl sm:rounded-2xl bg-white/8 border border-white/14 px-3 py-2.5 sm:px-3.5 sm:py-3"
+                    >
+                      <span className="font-mono text-[10px] text-[#CED9CF] block">{item.num}</span>
+                      <span className="font-display text-[11px] sm:text-xs font-semibold text-white mt-0.5 block truncate">
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+                  <Link
+                    href="/skin-analysis"
+                    className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 sm:py-3.5 rounded-full bg-[#FAF8F4] text-[#171816] text-xs sm:text-sm font-semibold hover:bg-[#ECF1EC] transition-colors"
+                  >
+                    <span>Mulai Skin Analysis</span>
+                    <ArrowRightIcon className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/routine"
+                    className="inline-flex items-center px-5 sm:px-6 py-3 sm:py-3.5 rounded-full bg-white/10 border border-white/15 text-[#FAF8F4] text-xs sm:text-sm font-semibold hover:bg-white/15 transition-colors"
+                  >
+                    Buka My Routine
+                  </Link>
+                </div>
               </div>
-              <h3 className="text-lg font-bold mb-3">Check BPOM information</h3>
-              <p className="text-gray-400 text-sm leading-relaxed">Verify BPOM registration status to ensure the safety and legality of your products.</p>
+
+              <div className="lg:col-span-5 relative min-h-[240px] sm:min-h-[300px] lg:min-h-[430px] h-full">
+                <img
+                  src="/images/scan-editorial.jpg"
+                  alt="Visual Skin Analysis Experience"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#171816] via-[#171816]/30 to-transparent" />
+              </div>
             </div>
           </div>
         </div>
       </section>
-
-      {/* Future Features / Teaser */}
-      <section className="py-20 mb-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="p-10 rounded-3xl border border-gray-100 bg-white shadow-sm flex flex-col items-center">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Not sure what your skin needs?</h3>
-              <button disabled className="px-6 py-3 bg-gray-50 text-gray-400 font-semibold rounded-xl border border-gray-100 cursor-not-allowed">
-                Skin Check — Coming Soon
-              </button>
-            </div>
-            <div className="p-10 rounded-3xl border border-gray-100 bg-white shadow-sm flex flex-col items-center">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">Need help choosing skincare?</h3>
-              <button disabled className="px-6 py-3 bg-gray-50 text-gray-400 font-semibold rounded-xl border border-gray-100 cursor-not-allowed">
-                AI Consultant — Coming Soon
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
     </div>
   );
 }

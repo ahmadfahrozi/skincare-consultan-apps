@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/prisma';
+import Link from 'next/link';
 import CatalogFilter from '@/components/CatalogFilter';
 import ProductCard from '@/components/ProductCard';
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, SearchIcon } from '@/components/ui/Icons';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,15 +17,20 @@ export default async function ProductsPage({
   const categoryId = typeof params.category === 'string' ? params.category : undefined;
   const ingredientId = typeof params.ingredient === 'string' ? params.ingredient : undefined;
   const benefitId = typeof params.benefit === 'string' ? params.benefit : undefined;
-  const minPrice = typeof params.minPrice === 'string' ? Number(params.minPrice) : undefined;
-  const maxPrice = typeof params.maxPrice === 'string' ? Number(params.maxPrice) : undefined;
-  const bpom = typeof params.bpom === 'string' ? params.bpom : undefined; // "verified"
+  const minPrice =
+    typeof params.minPrice === 'string' && params.minPrice !== ''
+      ? Number(params.minPrice)
+      : undefined;
+  const maxPrice =
+    typeof params.maxPrice === 'string' && params.maxPrice !== ''
+      ? Number(params.maxPrice)
+      : undefined;
+  const bpom = typeof params.bpom === 'string' ? params.bpom : undefined;
   const skinType = typeof params.skinType === 'string' ? params.skinType : undefined;
   const sort = typeof params.sort === 'string' ? params.sort : 'relevance';
-  const page = typeof params.page === 'string' ? parseInt(params.page) || 1 : 1;
-  const itemsPerPage = 10;
+  const page = typeof params.page === 'string' ? Math.max(1, parseInt(params.page) || 1) : 1;
+  const itemsPerPage = 12;
 
-  // Fetch filter options
   const [brands, categories, ingredients, benefits] = await Promise.all([
     prisma.brand.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     prisma.category.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
@@ -31,16 +38,18 @@ export default async function ProductsPage({
     prisma.benefit.findMany({ select: { id: true, name: true }, orderBy: { name: 'asc' } }),
   ]);
 
-  // Construct query
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const whereClause: any = { AND: [] };
 
-  // Manual Filters
   if (brandId) whereClause.AND.push({ brandId });
   if (categoryId) whereClause.AND.push({ categoryId });
   if (ingredientId) whereClause.AND.push({ ingredients: { some: { ingredientId } } });
-  if (benefitId) whereClause.AND.push({ ingredients: { some: { ingredient: { benefits: { some: { benefitId } } } } } });
-  
+  if (benefitId) {
+    whereClause.AND.push({
+      ingredients: { some: { ingredient: { benefits: { some: { benefitId } } } } },
+    });
+  }
+
   if (minPrice !== undefined || maxPrice !== undefined) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const priceFilter: any = {};
@@ -57,28 +66,33 @@ export default async function ProductsPage({
 
   if (skinType) {
     whereClause.AND.push({
-      OR: [
-        { skinTypes: { has: skinType } },
-        { skinTypes: { has: 'Semua Jenis Kulit' } },
-      ],
+      OR: [{ skinTypes: { has: skinType } }, { skinTypes: { has: 'Semua Jenis Kulit' } }],
     });
   }
 
-  // Smart Search Logic
   if (q) {
     let remainingQ = q.toLowerCase();
-    const sortByLengthDesc = (a: {name: string}, b: {name: string}) => b.name.length - a.name.length;
-    
-    const checkEntity = (entities: {id: string, name: string}[], type: 'brand' | 'category' | 'ingredient' | 'benefit') => {
+    const sortByLengthDesc = (a: { name: string }, b: { name: string }) =>
+      b.name.length - a.name.length;
+
+    const checkEntity = (
+      entities: { id: string; name: string }[],
+      type: 'brand' | 'category' | 'ingredient' | 'benefit'
+    ) => {
       const sortedEntities = [...entities].sort(sortByLengthDesc);
       for (const entity of sortedEntities) {
         const entityName = entity.name.toLowerCase();
         if (remainingQ.includes(entityName)) {
-           if (type === 'brand') whereClause.AND.push({ brandId: entity.id });
-           if (type === 'category') whereClause.AND.push({ categoryId: entity.id });
-           if (type === 'ingredient') whereClause.AND.push({ ingredients: { some: { ingredientId: entity.id } } });
-           if (type === 'benefit') whereClause.AND.push({ ingredients: { some: { ingredient: { benefits: { some: { benefitId: entity.id } } } } } });
-           remainingQ = remainingQ.replace(entityName, ' ');
+          if (type === 'brand') whereClause.AND.push({ brandId: entity.id });
+          if (type === 'category') whereClause.AND.push({ categoryId: entity.id });
+          if (type === 'ingredient')
+            whereClause.AND.push({ ingredients: { some: { ingredientId: entity.id } } });
+          if (type === 'benefit') {
+            whereClause.AND.push({
+              ingredients: { some: { ingredient: { benefits: { some: { benefitId: entity.id } } } } },
+            });
+          }
+          remainingQ = remainingQ.replace(entityName, ' ');
         }
       }
     };
@@ -88,108 +102,227 @@ export default async function ProductsPage({
     checkEntity(ingredients, 'ingredient');
     checkEntity(benefits, 'benefit');
 
-    const leftoverTokens = remainingQ.trim().split(/\s+/).filter(t => t.length > 0);
+    const leftoverTokens = remainingQ
+      .trim()
+      .split(/\s+/)
+      .filter((t) => t.length > 0);
     for (const token of leftoverTokens) {
-        whereClause.AND.push({ name: { contains: token, mode: 'insensitive' } });
+      whereClause.AND.push({ name: { contains: token, mode: 'insensitive' } });
     }
   }
 
   const finalWhere = whereClause.AND.length > 0 ? whereClause : {};
 
-  // Sorting
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let orderByClause: any = { createdAt: 'desc' }; // default relevance/newest
+  let orderByClause: any = { createdAt: 'desc' };
   if (sort === 'price_asc') orderByClause = { price: 'asc' };
   else if (sort === 'price_desc') orderByClause = { price: 'desc' };
   else if (sort === 'name_asc') orderByClause = { name: 'asc' };
 
-  // Fetch total count for pagination
-  const totalProducts = await prisma.product.count({ where: finalWhere });
+  const [totalProducts, products] = await Promise.all([
+    prisma.product.count({ where: finalWhere }),
+    prisma.product.findMany({
+      where: finalWhere,
+      include: {
+        brand: true,
+        category: true,
+        ingredients: {
+          take: 2,
+          include: { ingredient: { select: { name: true } } },
+        },
+      },
+      orderBy: orderByClause,
+      skip: (page - 1) * itemsPerPage,
+      take: itemsPerPage,
+    }),
+  ]);
+
   const totalPages = Math.ceil(totalProducts / itemsPerPage);
 
-  // Fetch filtered products
-  const products = await prisma.product.findMany({
-    where: finalWhere,
-    include: {
-      brand: true,
-      category: true,
-    },
-    orderBy: orderByClause,
-    skip: (page - 1) * itemsPerPage,
-    take: itemsPerPage
-  });
-
-  // Helper for pagination links
-  const createPageUrl = (pageNum: number) => {
+  const buildUrl = (overrides: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    if (q) p.set('q', q);
-    if (brandId) p.set('brand', brandId);
-    if (categoryId) p.set('category', categoryId);
-    if (ingredientId) p.set('ingredient', ingredientId);
-    if (benefitId) p.set('benefit', benefitId);
-    if (minPrice !== undefined) p.set('minPrice', minPrice.toString());
-    if (maxPrice !== undefined) p.set('maxPrice', maxPrice.toString());
-    if (bpom) p.set('bpom', bpom);
-    if (skinType) p.set('skinType', skinType);
-    if (sort !== 'relevance') p.set('sort', sort);
-    p.set('page', pageNum.toString());
-    return `/products?${p.toString()}`;
+    const base: Record<string, string | undefined> = {
+      q,
+      brand: brandId,
+      category: categoryId,
+      ingredient: ingredientId,
+      benefit: benefitId,
+      minPrice: minPrice !== undefined && !isNaN(minPrice) ? String(minPrice) : undefined,
+      maxPrice: maxPrice !== undefined && !isNaN(maxPrice) ? String(maxPrice) : undefined,
+      bpom,
+      skinType,
+      sort: sort !== 'relevance' ? sort : undefined,
+    };
+    const merged = { ...base, ...overrides };
+    for (const [key, val] of Object.entries(merged)) {
+      if (val !== undefined && val !== '') p.set(key, val);
+    }
+    const qs = p.toString();
+    return qs ? `/products?${qs}` : '/products';
   };
 
+  const activeChips: { label: string; removeHref: string }[] = [];
+  if (q) activeChips.push({ label: `Cari: "${q}"`, removeHref: buildUrl({ q: undefined, page: '1' }) });
+  if (bpom === 'verified')
+    activeChips.push({ label: 'BPOM Verified', removeHref: buildUrl({ bpom: undefined, page: '1' }) });
+  if (skinType)
+    activeChips.push({ label: `Kulit: ${skinType}`, removeHref: buildUrl({ skinType: undefined, page: '1' }) });
+  if (categoryId) {
+    const cat = categories.find((c) => c.id === categoryId);
+    if (cat) activeChips.push({ label: cat.name, removeHref: buildUrl({ category: undefined, page: '1' }) });
+  }
+  if (brandId) {
+    const br = brands.find((b) => b.id === brandId);
+    if (br) activeChips.push({ label: br.name, removeHref: buildUrl({ brand: undefined, page: '1' }) });
+  }
+  if (ingredientId) {
+    const ing = ingredients.find((i) => i.id === ingredientId);
+    if (ing) activeChips.push({ label: ing.name, removeHref: buildUrl({ ingredient: undefined, page: '1' }) });
+  }
+  if (benefitId) {
+    const ben = benefits.find((b) => b.id === benefitId);
+    if (ben) activeChips.push({ label: ben.name, removeHref: buildUrl({ benefit: undefined, page: '1' }) });
+  }
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    activeChips.push({
+      label: `Rp${minPrice ? minPrice.toLocaleString('id-ID') : '0'} – ${maxPrice ? `Rp${maxPrice.toLocaleString('id-ID')}` : '∞'}`,
+      removeHref: buildUrl({ minPrice: undefined, maxPrice: undefined, page: '1' }),
+    });
+  }
+
   return (
-    <div className="bg-gray-50/30 min-h-screen pt-8 pb-20">
+    <div className="bg-[#FAF8F4] min-h-screen pt-6 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight mb-2">Skincare Products</h1>
-          <p className="text-gray-500 text-lg">Explore skincare products by brand, category, ingredients, benefits, and price.</p>
+        {/* Commercial Catalog Header */}
+        <div className="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#E7DFD2]">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#4A5D4B] mb-1">
+              Curated Beauty Shelf
+            </p>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#1B1B19] tracking-tight">
+              Skincare Collection
+            </h1>
+          </div>
+
+          <form action="/products" method="GET" className="relative w-full lg:w-[380px] shrink-0">
+            {Object.entries({
+              brand: brandId,
+              category: categoryId,
+              ingredient: ingredientId,
+              benefit: benefitId,
+              minPrice,
+              maxPrice,
+              bpom,
+              sort: sort !== 'relevance' ? sort : undefined,
+              skinType,
+            }).map(
+              ([key, value]) =>
+                value !== undefined && <input key={key} type="hidden" name={key} value={value} />
+            )}
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#8A877F]">
+              <SearchIcon className="w-4 h-4" />
+            </div>
+            <input
+              type="text"
+              name="q"
+              defaultValue={q || ''}
+              placeholder="Cari produk, brand, atau ingredients…"
+              className="w-full pl-11 pr-20 sm:pr-24 py-3 bg-white border border-[#E7DFD2] rounded-full text-xs sm:text-sm text-[#171816] placeholder-[#8A877F] focus:outline-none focus:ring-2 focus:ring-[#4A5D4B]/20 focus:border-[#4A5D4B] transition-all"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 top-1.5 bottom-1.5 px-4 sm:px-5 rounded-full bg-[#171816] text-[#FAF8F4] text-xs font-semibold hover:bg-[#4A5D4B] transition-colors cursor-pointer"
+            >
+              Cari
+            </button>
+          </form>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar / Mobile Filters */}
-          <div className="w-full lg:w-56 flex-shrink-0">
-            <CatalogFilter 
+        {/* Category Pill Bar */}
+        <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
+          <Link
+            href={buildUrl({ category: undefined, page: '1' })}
+            className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
+              !categoryId
+                ? 'bg-[#1B1B19] text-[#FAF8F4] border-[#1B1B19]'
+                : 'bg-white text-[#5E5C56] border-[#E7DFD2] hover:border-[#C2B7A3] hover:text-[#1B1B19]'
+            }`}
+          >
+            Semua
+          </Link>
+          {categories.slice(0, 12).map((cat) => {
+            const active = categoryId === cat.id;
+            return (
+              <Link
+                key={cat.id}
+                href={buildUrl({ category: active ? undefined : cat.id, page: '1' })}
+                className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-[#4A5D4B] text-white border-[#4A5D4B]'
+                    : 'bg-white text-[#5E5C56] border-[#E7DFD2] hover:border-[#C2B7A3] hover:text-[#1B1B19]'
+                }`}
+              >
+                {cat.name}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-col lg:flex-row gap-7">
+          {/* Facet Sidebar */}
+          <aside className="w-full lg:w-64 shrink-0">
+            <CatalogFilter
               brands={brands}
               categories={categories}
               ingredients={ingredients}
               benefits={benefits}
-              currentParams={{ q, brandId, categoryId, ingredientId, benefitId, minPrice, maxPrice, bpom, sort, skinType }}
+              currentParams={{
+                q,
+                brandId,
+                categoryId,
+                ingredientId,
+                benefitId,
+                minPrice,
+                maxPrice,
+                bpom,
+                sort,
+                skinType,
+              }}
             />
-          </div>
+          </aside>
 
-          {/* Main Content Area */}
-          <div className="flex-1 flex flex-col gap-6">
-            
-            {/* Desktop Search Bar (Full Width of Content Area) */}
-            <div className="w-full">
-              <form action="/products" method="GET" className="relative w-full">
-                {Object.entries({ brand: brandId, category: categoryId, ingredient: ingredientId, benefit: benefitId, minPrice, maxPrice, bpom, sort, skinType }).map(([key, value]) => (
-                  value !== undefined && <input key={key} type="hidden" name={key} value={value} />
-                ))}
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+          {/* Sociolla-Style 4-Column Product Grid */}
+          <div className="flex-1 min-w-0 flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-medium text-[#5E5C56]">
+                Menampilkan <span className="font-mono font-bold text-[#1B1B19]">{totalProducts}</span> produk
+              </p>
+
+              {activeChips.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {activeChips.map((chip) => (
+                    <Link
+                      key={chip.label}
+                      href={chip.removeHref}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ECF1EC] border border-[#CED9CF] text-[#364637] text-xs font-medium hover:bg-[#DFEBDF] transition-colors"
+                    >
+                      <span>{chip.label}</span>
+                      <CloseIcon className="w-3 h-3" />
+                    </Link>
+                  ))}
+                  <Link
+                    href="/products"
+                    className="text-xs font-semibold text-[#A3483F] hover:underline ml-1"
+                  >
+                    Reset
+                  </Link>
                 </div>
-                <input
-                  type="text"
-                  name="q"
-                  defaultValue={q || ''}
-                  placeholder="Cari produk..."
-                  className="w-full pl-12 pr-4 py-3.5 bg-white border border-gray-200 rounded-2xl text-base focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-sm"
-                />
-              </form>
+              )}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <span className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
-                {totalProducts} Products Found
-              </span>
-            </div>
-
-            {/* Product Grid */}
             {products.length > 0 ? (
               <div className="space-y-10">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                   {products.map((product) => (
                     <ProductCard
                       key={product.id}
@@ -197,41 +330,68 @@ export default async function ProductsPage({
                       name={product.name}
                       brand={product.brand.name}
                       category={product.category.name}
-                      price={Number(product.price)}
+                      price={product.price ? Number(product.price) : null}
                       imageUrl={product.imageUrl}
                       bpomStatus={product.bpomStatus}
+                      size={product.size}
+                      skinTypes={product.skinTypes}
+                      keyIngredients={product.ingredients.map((pi) => pi.ingredient.name)}
                     />
                   ))}
                 </div>
 
-                {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-center gap-4 pt-4 border-t border-gray-100">
-                    <a 
-                      href={page > 1 ? createPageUrl(page - 1) : '#'} 
-                      className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${page > 1 ? 'bg-gray-100 hover:bg-gray-200 text-gray-900' : 'bg-gray-50 text-gray-400 cursor-not-allowed pointer-events-none'}`}
+                  <div className="flex items-center justify-between gap-4 pt-6 border-t border-[#E7DFD2]">
+                    <Link
+                      href={page > 1 ? buildUrl({ page: String(page - 1) }) : '#'}
+                      aria-disabled={page <= 1}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold border transition-colors ${
+                        page > 1
+                          ? 'bg-white border-[#E7DFD2] text-[#1B1B19] hover:bg-[#F2ECE2]'
+                          : 'bg-[#F2ECE2]/60 border-transparent text-[#8A877F] pointer-events-none'
+                      }`}
                     >
-                      Sebelumnya
-                    </a>
-                    <span className="text-sm font-medium text-gray-500">
-                      Halaman <span className="font-bold text-gray-900">{page}</span> dari <span className="font-bold text-gray-900">{totalPages}</span>
+                      <ArrowLeftIcon className="w-3.5 h-3.5" />
+                      <span>Sebelumnya</span>
+                    </Link>
+
+                    <span className="text-xs font-medium text-[#5E5C56]">
+                      Halaman <span className="font-mono font-bold text-[#1B1B19]">{page}</span> dari{' '}
+                      <span className="font-mono font-bold text-[#1B1B19]">{totalPages}</span>
                     </span>
-                    <a 
-                      href={page < totalPages ? createPageUrl(page + 1) : '#'} 
-                      className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${page < totalPages ? 'bg-gray-100 hover:bg-gray-200 text-gray-900' : 'bg-gray-50 text-gray-400 cursor-not-allowed pointer-events-none'}`}
+
+                    <Link
+                      href={page < totalPages ? buildUrl({ page: String(page + 1) }) : '#'}
+                      aria-disabled={page >= totalPages}
+                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold border transition-colors ${
+                        page < totalPages
+                          ? 'bg-white border-[#E7DFD2] text-[#1B1B19] hover:bg-[#F2ECE2]'
+                          : 'bg-[#F2ECE2]/60 border-transparent text-[#8A877F] pointer-events-none'
+                      }`}
                     >
-                      Selanjutnya
-                    </a>
+                      <span>Selanjutnya</span>
+                      <ArrowRightIcon className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm">
-                <div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              <div className="text-center py-20 px-6 bg-white rounded-[28px] border border-[#E7DFD2]">
+                <div className="w-12 h-12 bg-[#F2ECE2] text-[#5E5C56] rounded-full flex items-center justify-center mx-auto mb-4">
+                  <SearchIcon className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">No products found</h3>
-                <p className="text-gray-500 text-sm max-w-sm mx-auto">Try adjusting your search or filter to find what you&apos;re looking for.</p>
+                <h3 className="font-display text-lg font-bold text-[#1B1B19] mb-1.5">
+                  Produk tidak ditemukan
+                </h3>
+                <p className="text-[#5E5C56] text-sm max-w-sm mx-auto mb-6">
+                  Coba sesuaikan filter atau kata kunci pencarian Anda.
+                </p>
+                <Link
+                  href="/products"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1B1B19] text-[#FAF8F4] text-xs font-semibold hover:bg-[#4A5D4B] transition-colors"
+                >
+                  Tampilkan Semua Produk
+                </Link>
               </div>
             )}
           </div>

@@ -2,15 +2,22 @@ import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
-import { boundedNote, getProgressFindings, parseProgressPhoto } from '@/lib/skinProgress';
+import {
+  boundedNote,
+  getProgressFindings,
+  jakartaDateFromKey,
+  jakartaDateKey,
+  normalizeRoutine,
+  parsePhotoQuality,
+  parseProgressPhoto,
+  PROGRESS_TIME_PERIODS,
+} from '@/lib/skinProgress';
 
 const record = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const stringValue = (value: unknown, max = 500) => typeof value === 'string' ? value.trim().slice(0, max) : '';
-const timePeriods = ['morning', 'daytime', 'evening'];
-const jakartaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const dateValue = (value: unknown) => {
-  const key = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : jakartaToday();
-  const date = new Date(`${key}T00:00:00.000Z`);
+  const key = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : jakartaDateKey();
+  const date = jakartaDateFromKey(key);
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== key) throw new Error('Tanggal pemeriksaan tidak valid.');
   return { key, date };
 };
@@ -21,22 +28,41 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: 'Data pemeriksaan tidak valid.' }, { status: 400 });
-  let entryDate: ReturnType<typeof dateValue>; let photo: ReturnType<typeof parseProgressPhoto>;
-  try { entryDate = dateValue(body.entryDate); photo = parseProgressPhoto(body); }
-  catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Data pemeriksaan tidak valid.' }, { status: 400 }); }
 
-  const analysisSnapshot = record(body.analysisSnapshot);
-  if (typeof body.analysisId !== 'string' && (analysisSnapshot.isValidFace !== true || !Array.isArray(analysisSnapshot.findings))) return NextResponse.json({ error: 'Analisis foto belum tersedia atau wajah tidak tervalidasi.' }, { status: 400 });
   const report = record(body.report);
+  const analysisSnapshot = record(body.analysisSnapshot);
+  const usesSavedAnalysis = typeof body.analysisId === 'string';
+  if (!usesSavedAnalysis && (analysisSnapshot.isValidFace !== true || !Array.isArray(analysisSnapshot.findings))) {
+    return NextResponse.json({ error: 'Analisis foto belum tersedia atau wajah tidak tervalidasi.' }, { status: 400 });
+  }
+
+  let photo: ReturnType<typeof parseProgressPhoto>;
+  let photoQuality: ReturnType<typeof parsePhotoQuality>;
+  let nextRoutine: Prisma.InputJsonValue | typeof Prisma.DbNull = Prisma.DbNull;
+  try {
+    photo = parseProgressPhoto(body);
+    photoQuality = parsePhotoQuality(body.photoQuality);
+    if (body.nextRoutine && typeof body.nextRoutine === 'object') nextRoutine = normalizeRoutine(body.nextRoutine) as unknown as Prisma.InputJsonValue;
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Data pemeriksaan tidak valid.' }, { status: 400 });
+  }
+
   const selectedFindings = Array.isArray(body.findings) ? body.findings : analysisSnapshot.findings;
   const findings = getProgressFindings({ findings: selectedFindings });
   const rawProducts = Array.isArray(body.productsUsed) ? body.productsUsed.slice(0, 36) : [];
   const products = rawProducts.flatMap((item, index) => {
     const product = record(item); const name = stringValue(product.name, 140); const timeOfDay = stringValue(product.timeOfDay, 20);
-    if (!name || !timePeriods.includes(timeOfDay)) return [];
-    return [{ productId: typeof product.productId === 'string' ? product.productId : null, name, brand: stringValue(product.brand, 100) || null, category: stringValue(product.category, 100) || null, timeOfDay, position: Number.isInteger(product.position) ? Math.max(0, Number(product.position)) : index, isCustom: product.isCustom === true }];
+    if (!name || !PROGRESS_TIME_PERIODS.includes(timeOfDay as typeof PROGRESS_TIME_PERIODS[number])) return [];
+    return [{
+      productId: typeof product.productId === 'string' ? product.productId : null,
+      name,
+      brand: stringValue(product.brand, 100) || null,
+      category: stringValue(product.category, 100) || null,
+      timeOfDay,
+      position: Number.isInteger(product.position) ? Math.max(0, Number(product.position)) : index,
+      isCustom: product.isCustom === true || typeof product.productId !== 'string',
+    }];
   });
-  const nextRoutine = body.nextRoutine && typeof body.nextRoutine === 'object' ? body.nextRoutine as Prisma.InputJsonValue : Prisma.DbNull;
   const feltConcerns = Array.isArray(report.feltConcerns) ? report.feltConcerns.filter((item): item is string => typeof item === 'string').slice(0, 12).map(item => item.slice(0, 80)) : [];
 
   try {
@@ -45,10 +71,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (progress.status !== 'active') return NextResponse.json({ error: 'Sesi progres ini sudah selesai.' }, { status: 409 });
 
     let analysis = null;
-    if (typeof body.analysisId === 'string') {
-      analysis = await prisma.skinAnalysis.findFirst({ where: { id: body.analysisId, userId: auth.user.id } });
+    if (usesSavedAnalysis) {
+      analysis = await prisma.skinAnalysis.findFirst({ where: { id: String(body.analysisId), userId: auth.user.id } });
       if (!analysis) return NextResponse.json({ error: 'Hasil scan tidak ditemukan di akun Anda.' }, { status: 404 });
     }
+
+    // Pemeriksaan dari Face Scan memakai tanggal foto/analisisnya sendiri agar riwayat tetap kronologis.
+    let entryDate: { key: string; date: Date };
+    try { entryDate = dateValue(body.entryDate ?? (analysis ? jakartaDateKey(analysis.createdAt) : undefined)); }
+    catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Tanggal pemeriksaan tidak valid.' }, { status: 400 }); }
+    const checkedAt = analysis && entryDate.key === jakartaDateKey(analysis.createdAt) ? analysis.createdAt : new Date();
+
     const productIds = [...new Set(products.map(product => product.productId).filter((productId): productId is string => Boolean(productId)))];
     if (productIds.length) {
       const allowedProducts = await prisma.product.findMany({ where: { id: { in: productIds } }, include: { brand: true, category: true } });
@@ -65,7 +98,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
     }
     if (analysis) {
-      const linkedLog = await prisma.skinProgressLog.findUnique({ where: { analysisId: analysis.id }, select: { id: true, progressId: true, entryDate: true } });
+      const linkedLog = await prisma.skinProgressLog.findUnique({ where: { analysisId: analysis.id }, select: { id: true, progressId: true } });
       if (linkedLog && linkedLog.progressId !== progress.id) return NextResponse.json({ error: 'Scan ini sudah dipakai di sesi progres lain.' }, { status: 409 });
     }
     const sameDay = await prisma.skinProgressLog.findFirst({ where: { progressId: progress.id, entryDate: entryDate.date }, select: { id: true, analysisId: true, isBaseline: true } });
@@ -87,8 +120,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const values = {
         analysisId: savedAnalysis.id,
         isBaseline: sameDay?.isBaseline ?? false,
-        checkedAt: new Date(),
+        checkedAt,
         entryDate: entryDate.date,
+        source: body.source === 'face_scan' || analysis ? 'face_scan' : 'update',
         estimatedSkinType: savedAnalysis.estimatedSkinType,
         confidence: savedAnalysis.confidence,
         overallSummary: stringValue(body.overallSummary, 2000) || savedAnalysis.overallSummary,
@@ -99,7 +133,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         additionalNote: boundedNote(report.additionalNote),
         routineUsed: products.map(product => `${product.timeOfDay}: ${product.name}`).join('\n') || null,
         aiEvaluation: boundedNote(body.aiEvaluation),
+        productEvaluation: boundedNote(body.productEvaluation),
         nextRoutine,
+        ...(photoQuality ? { photoQuality } : {}),
       };
       let log;
       if (sameDay) {

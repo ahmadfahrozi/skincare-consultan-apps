@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireUser } from '@/lib/auth';
-import { getProgressFindings, parseProgressPhoto } from '@/lib/skinProgress';
+import { getProgressFindings, jakartaDateFromKey, jakartaDateKey, parsePhotoQuality, parseProgressPhoto } from '@/lib/skinProgress';
 
 function getRecord(value: unknown) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -28,7 +28,8 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || typeof body.analysisId !== 'string') return NextResponse.json({ error: 'Hasil scan baseline tidak valid.' }, { status: 400 });
   let photo: ReturnType<typeof parseProgressPhoto>;
-  try { photo = parseProgressPhoto(body); }
+  let photoQuality: ReturnType<typeof parsePhotoQuality>;
+  try { photo = parseProgressPhoto(body); photoQuality = parsePhotoQuality(body.photoQuality); }
   catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Foto tidak valid.' }, { status: 400 }); }
 
   try {
@@ -39,17 +40,21 @@ export async function POST(request: Request) {
     const result = getRecord(analysis.analysisResult);
     const demo = getRecord(result.demo);
     const findings = getProgressFindings(result);
+    const entryDateKey = jakartaDateKey(analysis.createdAt);
     const created = await prisma.skinProgress.create({
       data: {
-        userId: auth.user.id, isDemo: demo.isSimulated === true,
+        userId: auth.user.id, isDemo: demo.isSimulated === true, startedAt: analysis.createdAt,
         logs: { create: {
-          analysisId: analysis.id, isBaseline: true, estimatedSkinType: analysis.estimatedSkinType,
+          analysisId: analysis.id, isBaseline: true, checkedAt: analysis.createdAt,
+          entryDate: jakartaDateFromKey(entryDateKey), source: 'baseline',
+          estimatedSkinType: analysis.estimatedSkinType,
           confidence: analysis.confidence, overallSummary: analysis.overallSummary,
+          ...(photoQuality ? { photoQuality } : {}),
           findings: { create: findings },
           ...(photo ? { photo: { create: photo } } : {}),
         } },
       },
-      include: { logs: { include: { findings: true, photo: { select: { id: true } } } } },
+      include: { logs: { include: { findings: true, photo: { select: { id: true, mimeType: true } } } } },
     });
     return NextResponse.json({ success: true, progress: created }, { status: 201 });
   } catch (error) {

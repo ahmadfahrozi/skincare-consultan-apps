@@ -3,6 +3,7 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { ArrowRightIcon, BrandLogoMark } from '@/components/ui/Icons';
 
 function RegisterForm() {
   const [name, setName] = useState('');
@@ -16,7 +17,10 @@ function RegisterForm() {
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get('redirect');
   const redirectTo =
-    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/admin')
+    rawRedirect &&
+    rawRedirect.startsWith('/') &&
+    !rawRedirect.startsWith('//') &&
+    !rawRedirect.startsWith('/admin')
       ? rawRedirect
       : null;
 
@@ -24,7 +28,6 @@ function RegisterForm() {
     e.preventDefault();
     setErrorMsg('');
 
-    // Validasi Sisi Klien
     if (password.length < 6) {
       setErrorMsg('Password harus terdiri dari minimal 6 karakter.');
       return;
@@ -65,145 +68,159 @@ function RegisterForm() {
     }
   };
 
+  const inputClass =
+    'w-full px-4 py-3 bg-[#FAF8F5] border border-[#E8E3D9] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#556B57]/25 focus:border-[#556B57] focus:bg-white transition-all text-[#1C1D1B] text-sm';
+
   return (
-    <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="w-full max-w-lg bg-white rounded-3xl shadow-sm border border-gray-100 p-8 sm:p-10">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-4 group">
-            <div className="w-10 h-10 bg-gray-900 rounded-xl flex items-center justify-center shadow-sm group-hover:bg-gray-800 transition-colors">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-              </svg>
+    <div className="min-h-[85vh] bg-[#FAF8F5] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white rounded-[32px] border border-[#E8E3D9] shadow-xs overflow-hidden">
+        {/* Editorial Left Panel */}
+        <div className="hidden lg:flex lg:col-span-5 relative bg-[#F3EFE8] flex-col justify-between p-8 border-r border-[#E8E3D9]">
+          <img
+            src="/images/campaign-hero-wide.jpg"
+            alt="SkinCheck Skincare Ritual"
+            className="absolute inset-0 w-full h-full object-cover opacity-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1C1D1B]/80 via-[#1C1D1B]/20 to-transparent" />
+
+          <Link href="/" className="relative z-10 inline-flex items-center gap-2.5">
+            <div className="w-9 h-9 bg-[#1C1D1B] text-[#FAF8F5] rounded-xl flex items-center justify-center">
+              <BrandLogoMark className="w-5 h-5" />
             </div>
-            <span className="text-2xl font-extrabold text-gray-900 tracking-tight">SkinCheck</span>
+            <span className="font-display text-lg font-bold text-[#1C1D1B] bg-[#FAF8F5]/90 px-3 py-1 rounded-full">
+              SkinCheck
+            </span>
           </Link>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Daftar Akun Baru</h1>
-          <p className="text-gray-500 mt-2 text-sm sm:text-base">
-            Bergabung untuk konsultasi skincare dengan AI dan simpan riwayat analisa produk Anda
-          </p>
+
+          <div className="relative z-10 text-[#FAF8F5] space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#A8C1AA]">
+              Start Your Skin Journey
+            </p>
+            <h2 className="font-display text-2xl font-bold leading-snug">
+              Pantau perkembangan kulit dengan rekomendasi yang terukur.
+            </h2>
+          </div>
         </div>
 
-        {/* Error Alert */}
-        {errorMsg && (
-          <div className="mb-6 p-4 bg-red-50 text-red-700 text-sm font-medium rounded-2xl border border-red-100 text-center animate-in fade-in">
-            {errorMsg}
-          </div>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleRegister} className="space-y-4">
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-1.5">
-              Nama Lengkap <span className="text-gray-400 font-normal">(Opsional)</span>
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Contoh: Sarah Anindya"
-              className="w-full px-5 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-gray-900 text-sm"
-              disabled={isLoading}
-            />
+        {/* Form Column */}
+        <div className="lg:col-span-7 p-7 sm:p-10">
+          <div className="mb-6">
+            <Link href="/" className="lg:hidden inline-flex items-center gap-2 mb-5">
+              <div className="w-9 h-9 bg-[#1C1D1B] text-[#FAF8F5] rounded-xl flex items-center justify-center">
+                <BrandLogoMark className="w-5 h-5" />
+              </div>
+              <span className="font-display text-xl font-bold text-[#1C1D1B]">SkinCheck</span>
+            </Link>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#1B1B19] tracking-tight">
+              Daftar Akun Baru
+            </h1>
+            <p className="text-[#5C5E58] mt-1.5 text-sm">
+              Bergabung untuk analisis kulit AI, rutinitas personal, dan riwayat konsultasi.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {errorMsg && (
+            <div className="mb-5 p-3.5 bg-[#FDF2F0] text-[#A3483F] text-xs sm:text-sm font-medium rounded-2xl border border-[#F3D4CF]">
+              {errorMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleRegister} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                Username <span className="text-red-500">*</span>
+              <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#5C5E58] mb-1.5">
+                Nama Lengkap <span className="font-normal text-[#868881]">(Opsional)</span>
               </label>
               <input
                 type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="sarahanin"
-                className="w-full px-5 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-gray-900 text-sm"
-                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Contoh: Sarah Anindya"
+                className={inputClass}
                 disabled={isLoading}
               />
             </div>
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                Email <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="sarah@email.com"
-                className="w-full px-5 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-gray-900 text-sm"
-                required
-                disabled={isLoading}
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                Password <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 6 karakter"
-                className="w-full px-5 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-gray-900 text-sm"
-                required
-                disabled={isLoading}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#5C5E58] mb-1.5">
+                  Username <span className="text-[#A3483F]">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="sarahanin"
+                  className={inputClass}
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#5C5E58] mb-1.5">
+                  Email <span className="text-[#A3483F]">*</span>
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="sarah@email.com"
+                  className={inputClass}
+                  required
+                  disabled={isLoading}
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1.5">
-                Konfirmasi Password <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Ulangi password"
-                className="w-full px-5 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all text-gray-900 text-sm"
-                required
-                disabled={isLoading}
-              />
-            </div>
-          </div>
 
-          <div className="pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#5C5E58] mb-1.5">
+                  Password <span className="text-[#A3483F]">*</span>
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimal 6 karakter"
+                  className={inputClass}
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#5C5E58] mb-1.5">
+                  Konfirmasi Password <span className="text-[#A3483F]">*</span>
+                </label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Ulangi password"
+                  className={inputClass}
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full py-4 bg-gray-900 text-white font-bold rounded-2xl transition-all shadow-md flex justify-center items-center text-sm ${
-                isLoading
-                  ? 'opacity-70 cursor-not-allowed'
-                  : 'hover:bg-gray-800 hover:shadow-lg active:scale-[0.99]'
-              }`}
+              className="w-full py-3.5 mt-2 bg-[#1C1D1B] hover:bg-[#3E5040] text-[#FAF8F5] font-semibold rounded-full transition-colors shadow-xs flex justify-center items-center gap-2 text-sm disabled:opacity-60 cursor-pointer"
             >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <svg className="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  Mendaftarkan Akun...
-                </span>
-              ) : (
-                'Daftar Sekarang'
-              )}
+              <span>{isLoading ? 'Mendaftarkan Akun…' : 'Daftar Sekarang'}</span>
+              {!isLoading && <ArrowRightIcon className="w-4 h-4" />}
             </button>
-          </div>
-        </form>
+          </form>
 
-        {/* Footer Link to Login */}
-        <div className="mt-8 pt-6 border-t border-gray-100 text-center text-sm text-gray-500">
-          Sudah memiliki akun?{' '}
-          <Link
-            href={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'}
-            className="font-bold text-emerald-600 hover:text-emerald-700 transition-colors"
-          >
-            Masuk di sini
-          </Link>
+          <div className="mt-7 pt-6 border-t border-[#EFECE4] text-center text-sm text-[#5C5E58]">
+            Sudah memiliki akun?{' '}
+            <Link
+              href={redirectTo ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'}
+              className="font-semibold text-[#3E5040] hover:underline"
+            >
+              Masuk di sini
+            </Link>
+          </div>
         </div>
       </div>
     </div>
@@ -212,9 +229,14 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-[80vh] flex items-center justify-center text-sm text-gray-500">Memuat halaman pendaftaran...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-[80vh] flex items-center justify-center text-sm text-[#5C5E58]">
+          Memuat halaman pendaftaran…
+        </div>
+      }
+    >
       <RegisterForm />
     </Suspense>
   );
 }
-
