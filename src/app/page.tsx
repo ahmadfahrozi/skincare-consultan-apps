@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import {
   ArrowRightIcon,
@@ -24,6 +25,7 @@ type StoredRecommendedProduct = {
 
 export default async function Home() {
   const user = await getCurrentUser();
+  if (user?.role === 'admin') redirect('/admin/dashboard');
 
   const [categories, featuredBrands, featuredProducts, latestAnalysis] = await Promise.all([
     prisma.category.findMany({

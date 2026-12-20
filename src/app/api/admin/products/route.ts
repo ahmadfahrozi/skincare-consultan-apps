@@ -95,13 +95,19 @@ export async function POST(request: Request) {
       name, brandId, categoryId, description, size, imageUrl, purchaseUrl, price,
       skinTypes, ingredientIds, bpomStatus, bpomNumber, bpomUrl
     } = data;
+    const effectiveBpomStatus = bpomStatus || 'verified';
+    const effectiveSkinTypes = Array.isArray(skinTypes) && skinTypes.length > 0 ? skinTypes : ['Normal'];
 
-    if (!name || typeof name !== 'string' || !brandId || !categoryId || !skinTypes || !bpomStatus) {
+    if (!name || typeof name !== 'string' || !brandId || !categoryId) {
       return NextResponse.json({ error: 'Field mandatory (nama, brand, kategori, skin types, status BPOM) belum lengkap' }, { status: 400 });
     }
 
-    if (bpomStatus === 'verified' && (!bpomNumber || !bpomUrl)) {
-      return NextResponse.json({ error: 'Nomor BPOM dan URL BPOM wajib diisi jika status Verified' }, { status: 400 });
+    if (typeof bpomNumber !== 'string' || !bpomNumber.trim()) {
+      return NextResponse.json({ error: 'Nomor BPOM/NIE wajib diisi.' }, { status: 400 });
+    }
+
+    if (effectiveBpomStatus === 'verified' && (!bpomUrl || typeof bpomUrl !== 'string')) {
+      return NextResponse.json({ error: 'Link BPOM wajib diisi jika status Terverifikasi.' }, { status: 400 });
     }
 
     const barcode = data.barcode ? String(data.barcode).trim() : null;
@@ -116,11 +122,11 @@ export async function POST(request: Request) {
         price: price ? Number(price) : null,
         imageUrl: imageUrl || null,
         purchaseUrl: purchaseUrl || null,
-        skinTypes: Array.isArray(skinTypes) ? skinTypes : [],
-        bpomStatus,
-        bpomNumber: bpomStatus === 'verified' ? bpomNumber : null,
-        bpomUrl: bpomStatus === 'verified' ? bpomUrl : null,
-        bpomVerifiedAt: bpomStatus === 'verified' ? new Date() : null,
+        skinTypes: effectiveSkinTypes,
+        bpomStatus: effectiveBpomStatus,
+        bpomNumber: bpomNumber.trim(),
+        bpomUrl: effectiveBpomStatus === 'verified' ? bpomUrl : null,
+        bpomVerifiedAt: effectiveBpomStatus === 'verified' ? new Date() : null,
         brand: { connect: { id: brandId } },
         category: { connect: { id: categoryId } },
         ingredients: {

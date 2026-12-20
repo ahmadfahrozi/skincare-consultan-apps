@@ -37,7 +37,7 @@ export default async function AdminDashboard() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+          <div className="w-14 h-14 rounded-full bg-[#ECF1EC] flex items-center justify-center text-[#4A5D4B]">
              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
           </div>
           <div>
@@ -46,7 +46,7 @@ export default async function AdminDashboard() {
           </div>
         </div>
         <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-purple-50 flex items-center justify-center text-purple-600">
+          <div className="w-14 h-14 rounded-full bg-[#F0ECE4] flex items-center justify-center text-[#77736B]">
              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
           </div>
           <div>
@@ -55,7 +55,7 @@ export default async function AdminDashboard() {
           </div>
         </div>
         <div className="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-orange-50 flex items-center justify-center text-orange-600">
+          <div className="w-14 h-14 rounded-full bg-[#F8EEE6] flex items-center justify-center text-[#9A6545]">
              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
           </div>
           <div>
@@ -117,7 +117,7 @@ export default async function AdminDashboard() {
                         <p className="text-xs text-gray-500">{product.barcode}</p>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-800 border border-blue-100">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#ECF1EC] text-[#354536] border border-[#CED9CF]">
                           {product.brand.name}
                         </span>
                       </td>

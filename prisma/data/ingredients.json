@@ -1,0 +1,412 @@
+[
+  {
+    "name": "Niacinamide",
+    "inciName": "Niacinamide",
+    "aliases": [],
+    "description": "Bentuk aktif vitamin B3 yang membantu menjaga fungsi skin barrier, mengontrol tampilan minyak berlebih, dan meratakan warna kulit.",
+    "limitations": "Umumnya ditoleransi baik; kadar tinggi berpotensi memicu kemerahan ringan pada kulit sensitif.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Hyaluronic Acid",
+    "inciName": "Hyaluronic Acid / Sodium Hyaluronate",
+    "aliases": [
+      "Hyaluronic Acid"
+    ],
+    "description": "Humektan yang mampu mengikat air di lapisan permukaan kulit untuk membantu menjaga hidrasi dan kekenyalan kulit.",
+    "limitations": "Efektivitas hidrasi dipengaruhi berat molekul dan kelembapan lingkungan; baik dikombinasikan dengan oklusif.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Salicylic Acid",
+    "inciName": "Salicylic Acid",
+    "aliases": [],
+    "description": "Asam beta-hidroksi (BHA) larut minyak yang membantu mengangkat sel kulit mati dan membersihkan pori-pori tersumbat.",
+    "limitations": "Bahan dengan pembatasan kadar & peringatan di regulasi kosmetik (tidak untuk anak <3 tahun; hindari sediaan spray inhalasi).",
+    "sourceNames": [
+      "PerBPOM No. 25/2025",
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Ceramide",
+    "inciName": "Kelompok (mis. Ceramide NP, AP, EOP)",
+    "aliases": [
+      "Ceramide"
+    ],
+    "description": "Lipid alami penyusun skin barrier yang membantu mengunci kelembapan dan melindungi kulit dari kehilangan air transepidermal.",
+    "limitations": "Nama di katalog bersifat umum; efek formulasi bergantung pada jenis dan rasio lipid dalam produk.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Centella Asiatica",
+    "inciName": "Centella Asiatica Extract (turunan: Madecassoside, Asiaticoside)",
+    "aliases": [
+      "Centella Asiatica"
+    ],
+    "description": "Ekstrak botani yang banyak digunakan untuk membantu menenangkan kulit kemerahan dan mendukung pemulihan lapisan pelindung kulit.",
+    "limitations": "Konsentrasi ekstrak berbeda-beda antar produk; tidak menggantikan penanganan medis untuk peradangan berat.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Retinol",
+    "inciName": "Retinol",
+    "aliases": [],
+    "description": "Turunan vitamin A yang membantu mempercepat pembaruan sel permukaan kulit dan menyamarkan tampilan garis halus serta tekstur kasar.",
+    "limitations": "Bahan dengan pembatasan kadar; berpotensi memicu iritasi, kulit kering, dan sensitivitas matahari. Gunakan bertahap pada malam hari + sunscreen; tidak disarankan saat hamil.",
+    "sourceNames": [
+      "PerBPOM No. 25/2025",
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Vitamin C",
+    "inciName": "Kelompok (mis. Ascorbic Acid, Sodium Ascorbyl Phosphate, 3-O-Ethyl Ascorbic Acid)",
+    "aliases": [
+      "Vitamin C"
+    ],
+    "description": "Antioksidan yang membantu melindungi kulit dari radikal bebas, mencerahkan kulit kusam, dan menyamarkan noda hitam.",
+    "limitations": "Bentuk Ascorbic Acid murni rentan teroksidasi dan dapat terasa perih pada kulit sensitif; turunannya cenderung lebih lembut.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Panthenol",
+    "inciName": "Panthenol",
+    "aliases": [],
+    "description": "Provitamin B5 yang bersifat humektan dan membantu menenangkan kulit kering atau iritasi ringan.",
+    "limitations": "Umumnya aman dan berisiko iritasi rendah untuk berbagai tipe kulit.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Glycerin",
+    "inciName": "Glycerin",
+    "aliases": [],
+    "description": "Humektan klasik yang menarik kelembapan ke lapisan terluar kulit untuk membantu menjaga hidrasi dan kelembutan.",
+    "limitations": "Sangat umum digunakan; pada konsentrasi terlalu tinggi tanpa pengenceran dapat terasa lengket.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Peptides",
+    "inciName": "Kelompok (mis. Palmitoyl Tripeptide-1, Acetyl Hexapeptide-8, Copper Tripeptide-1)",
+    "aliases": [
+      "Peptides"
+    ],
+    "description": "Rantai pendek asam amino yang berperan sebagai bahan kondisioner untuk membantu menjaga elastisitas dan kekencangan tampilan kulit.",
+    "limitations": "Nama di katalog bersifat umum; fungsi spesifik sangat bergantung pada jenis peptida yang dipakai produsen.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Alpha Arbutin",
+    "inciName": "Alpha-Arbutin",
+    "aliases": [
+      "Alpha Arbutin"
+    ],
+    "description": "Turunan glikosida yang digunakan untuk membantu menyamarkan tampilan noda hitam dan meratakan warna kulit.",
+    "limitations": "Perlu cek batas kadar di regulasi kosmetik (umumnya dibatasi untuk produk wajah dan badan).",
+    "sourceNames": [
+      "PerBPOM No. 25/2025",
+      "EU CosIng",
+      "SCCS"
+    ]
+  },
+  {
+    "name": "Bakuchiol",
+    "inciName": "Bakuchiol",
+    "aliases": [],
+    "description": "Senyawa botani dari biji Psoralea corylifolia yang sering dipakai sebagai alternatif lembut retinol untuk membantu menyamarkan tanda penuaan dini.",
+    "limitations": "Risiko iritasi umumnya lebih rendah dibanding retinol, tetapi tetap lakukan uji tempel pada kulit sensitif.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Tea Tree",
+    "inciName": "Melaleuca Alternifolia Leaf Oil / Leaf Extract",
+    "aliases": [
+      "Tea Tree"
+    ],
+    "description": "Minyak esensial atau ekstrak daun tea tree yang membantu merawat kulit berminyak dan rentan berjerawat.",
+    "limitations": "Minyak esensial murni berpotensi memicu iritasi atau alergi kontak jika tidak diencerkan dalam formulasi yang tepat.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Mugwort",
+    "inciName": "Artemisia Vulgaris Extract / Artemisia Princeps Extract",
+    "aliases": [
+      "Mugwort"
+    ],
+    "description": "Ekstrak tanaman Artemisia yang digunakan untuk membantu menenangkan kulit kemerahan dan meredakan rasa tidak nyaman ringan.",
+    "limitations": "Berpotensi memicu reaksi pada individu dengan riwayat alergi tanaman famili Asteraceae.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "SymWhite 377",
+    "inciName": "Phenylethyl Resorcinol",
+    "aliases": [
+      "SymWhite 377"
+    ],
+    "description": "Senyawa sintetis turunan resorsinol yang bekerja sebagai penghambat tirosinase untuk membantu mencerahkan kulit dan menyamarkan hiperpigmentasi.",
+    "limitations": "SymWhite 377 adalah nama dagang (Symrise); kadar pemakaian kosmetik umumnya rendah dan perlu kehati-hatian pada kulit sensitif.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubChem",
+      "UL Prospector"
+    ]
+  },
+  {
+    "name": "Tranexamic Acid",
+    "inciName": "Tranexamic Acid",
+    "aliases": [],
+    "description": "Turunan asam amino lisin yang digunakan secara topikal untuk membantu menyamarkan bekas jerawat dan meratakan warna kulit.",
+    "limitations": "Penggunaan kosmetik terbatas pada pemakaian luar (topikal), bukan untuk tujuan terapi medis.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Glycolic Acid",
+    "inciName": "Glycolic Acid",
+    "aliases": [],
+    "description": "Asam alfa-hidroksi (AHA) bermolekul kecil yang membantu mengangkat sel kulit mati untuk menghaluskan tekstur dan mencerahkan kulit kusam.",
+    "limitations": "Perlu cek batas kadar & pH; meningkatkan sensitivitas terhadap sinar UV (wajib sunscreen) dan dapat menyebabkan perih ringan.",
+    "sourceNames": [
+      "PerBPOM No. 25/2025",
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Lactic Acid",
+    "inciName": "Lactic Acid",
+    "aliases": [],
+    "description": "Asam alfa-hidroksi (AHA) yang membantu eksfoliasi sel kulit mati secara lebih lembut sekaligus berfungsi sebagai humektan.",
+    "limitations": "Meningkatkan sensitivitas terhadap sinar matahari; sesuaikan frekuensi pemakaian untuk menghindari over-exfoliation.",
+    "sourceNames": [
+      "PerBPOM No. 25/2025",
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Snail Mucin",
+    "inciName": "Snail Secretion Filtrate",
+    "aliases": [
+      "Snail Mucin"
+    ],
+    "description": "Filtrat sekresi siput yang mengandung glikoprotein dan humektan alami untuk membantu melembapkan serta menenangkan kulit.",
+    "limitations": "Individu dengan alergi tungau debu (dust mites) atau moluska kadang melaporkan reaksi sensitivitas.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Zinc PCA",
+    "inciName": "Zinc PCA",
+    "aliases": [],
+    "description": "Kombinasi mineral zinc dan pyrrolidone carboxylic acid yang membantu mengontrol minyak berlebih sambil mempertahankan kelembapan kulit.",
+    "limitations": "Umumnya ditoleransi baik oleh kulit berminyak dan berjerawat.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Allantoin",
+    "inciName": "Allantoin",
+    "aliases": [],
+    "description": "Bahan penenang yang membantu melembutkan kulit, meredakan iritasi ringan, dan mendukung kenyamanan skin barrier.",
+    "limitations": "Profil keamanan sangat baik dan umum dipakai pada formulasi kulit sensitif.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Green Tea Extract",
+    "inciName": "Camellia Sinensis Leaf Extract",
+    "aliases": [
+      "Green Tea Extract"
+    ],
+    "description": "Ekstrak daun teh hijau kaya polifenol (seperti EGCG) yang membantu melindungi kulit dari radikal bebas dan menenangkan kemerahan.",
+    "limitations": "Warna ekstrak alami dapat berubah seiring oksidasi tanpa selalu berarti produk rusak, tergantung formulasi.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Licorice Extract",
+    "inciName": "Glycyrrhiza Glabra Root Extract",
+    "aliases": [
+      "Licorice Extract"
+    ],
+    "description": "Ekstrak akar manis (mengandung glabridin) yang membantu mencerahkan warna kulit dan meredakan kemerahan ringan.",
+    "limitations": "Umumnya aman untuk pemakaian topikal kosmetik; lakukan uji tempel jika memiliki riwayat alergi ekstrak botani.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Propolis",
+    "inciName": "Propolis Extract",
+    "aliases": [
+      "Propolis"
+    ],
+    "description": "Bahan resin alami hasil lebah yang membantu menutrisi, menenangkan kemerahan, dan merawat kulit rentan berjerawat.",
+    "limitations": "Hindari jika memiliki riwayat alergi produk lebah (madu, royal jelly, atau propolis).",
+    "sourceNames": [
+      "EU CosIng",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Galactomyces",
+    "inciName": "Galactomyces Ferment Filtrate",
+    "aliases": [
+      "Galactomyces"
+    ],
+    "description": "Filtrat hasil fermentasi ragi Galactomyces yang digunakan untuk membantu menghidrasi, meratakan warna kulit, dan memberi tampilan glowing.",
+    "limitations": "Pada sebagian kecil pengguna yang rentan fungal acne (Malassezia folliculitis), bahan fermentasi dapat memicu ketidakcocokan.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubMed"
+    ]
+  },
+  {
+    "name": "Kojic Acid",
+    "inciName": "Kojic Acid",
+    "aliases": [],
+    "description": "Senyawa hasil fermentasi yang membantu menghambat pembentukan pigmen berlebih untuk menyamarkan noda hitam dan hiperpigmentasi.",
+    "limitations": "Bahan dengan pembatasan kadar (di Eropa/SCCS dan regulasi kosmetik dibatasi ketat); berpotensi memicu dermatitis kontak pada sebagian orang.",
+    "sourceNames": [
+      "PerBPOM No. 25/2025",
+      "EU CosIng",
+      "CIR / SCCS"
+    ]
+  },
+  {
+    "name": "Calendula",
+    "inciName": "Calendula Officinalis Flower Extract",
+    "aliases": [
+      "Calendula"
+    ],
+    "description": "Ekstrak bunga marigold yang digunakan untuk membantu menenangkan kulit sensitif dan meredakan kemerahan ringan.",
+    "limitations": "Berpotensi memicu reaksi alergi pada pengguna yang sensitif terhadap tanaman famili Asteraceae.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Witch Hazel",
+    "inciName": "Hamamelis Virginiana Water / Extract",
+    "aliases": [
+      "Witch Hazel"
+    ],
+    "description": "Ekstrak botani bersifat astringen yang membantu menyegarkan kulit dan mengurangi tampilan minyak berlebih sementara.",
+    "limitations": "Formulasi yang didistilasi dengan alkohol tinggi dapat membuat kulit kering atau sensitif terasa tertarik.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Vitamin E",
+    "inciName": "Tocopherol / Tocopheryl Acetate",
+    "aliases": [
+      "Vitamin E"
+    ],
+    "description": "Antioksidan larut lemak yang membantu melindungi kulit dari stres oksidatif dan membantu menjaga kelembutan serta kelembapan kulit.",
+    "limitations": "Bentuk murni bertekstur cukup berat; pada sebagian kulit sangat berminyak bisa terasa kurang ringan tergantung basis produknya.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Squalane",
+    "inciName": "Squalane",
+    "aliases": [],
+    "description": "Emolien ringan dan stabil yang menyerupai lipid alami kulit untuk membantu mengunci kelembapan dan menghaluskan tekstur tanpa rasa berat.",
+    "limitations": "Umumnya non-komedogenik dan ditoleransi baik oleh hampir semua jenis kulit.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR",
+      "PubChem"
+    ]
+  },
+  {
+    "name": "Aloe Vera",
+    "inciName": "Aloe Barbadensis Leaf Juice / Extract",
+    "aliases": [
+      "Aloe Vera"
+    ],
+    "description": "Ekstrak lidah buaya yang membantu menghidrasi, memberikan sensasi sejuk, dan menenangkan kulit kemerahan akibat paparan sinar matahari.",
+    "limitations": "Pastikan produk bebas komponen antrakuinon/aloin berlebih (standar formulasi kosmetik); perhatikan tambahan pewangi pada gel komersial.",
+    "sourceNames": [
+      "EU CosIng",
+      "CIR"
+    ]
+  },
+  {
+    "name": "Caffeine",
+    "inciName": "Caffeine",
+    "aliases": [],
+    "description": "Senyawa alkaloid antioksidan yang umum dipakai pada perawatan area mata untuk membantu menyegarkan dan mengurangi tampilan bengkak sementara.",
+    "limitations": "Efek pengurangan tampilan bengkak/mata panda bersifat sementara dan kosmetik, bukan permanen.",
+    "sourceNames": [
+      "EU CosIng",
+      "PubChem",
+      "PubMed"
+    ]
+  }
+]

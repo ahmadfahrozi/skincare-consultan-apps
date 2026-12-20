@@ -32,7 +32,10 @@ model Category {
 model Ingredient {
   id          String              @id @default(uuid())
   name        String              @unique
+  inciName    String?             @map("inci_name")
+  aliases     String[]            @default([])
   description String?
+  limitations String?             @db.Text
   products    ProductIngredient[]
   benefits    IngredientBenefit[]
   createdAt   DateTime            @default(now()) @map("created_at")
@@ -100,9 +103,29 @@ model IngredientBenefit {
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
   benefitId    String     @map("benefit_id")
   benefit      Benefit    @relation(fields: [benefitId], references: [id], onDelete: Cascade)
+  evidence     IngredientBenefitEvidence[]
 
   @@id([ingredientId, benefitId])
   @@map("ingredient_benefits")
+}
+
+model IngredientBenefitEvidence {
+  id             String           @id @default(uuid())
+  ingredientId   String           @map("ingredient_id")
+  benefitId      String           @map("benefit_id")
+  relation       IngredientBenefit @relation(fields: [ingredientId, benefitId], references: [ingredientId, benefitId], onDelete: Cascade)
+  sourceNames    String[]         @default([]) @map("source_names")
+  sourceUrls     String[]         @default([]) @map("source_urls")
+  evidenceLevel  String           @default("unverified") @map("evidence_level")
+  reviewStatus   String           @default("needs_review") @map("review_status")
+  evidenceSummary String?         @db.Text @map("evidence_summary")
+  limitations    String?          @db.Text
+  sourceCaveat   String?          @db.Text @map("source_caveat")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  @@index([ingredientId, benefitId])
+  @@map("ingredient_benefit_evidence")
 }
 
 model User {

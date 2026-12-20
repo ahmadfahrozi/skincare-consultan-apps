@@ -28,6 +28,7 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
   const [brands, setBrands] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [ingredients, setIngredients] = useState<any[]>([]);
+  const [ingredientSearch, setIngredientSearch] = useState('');
   
   // Form State
   const [formData, setFormData] = useState({
@@ -40,15 +41,12 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
     imageUrl: initialData?.imageUrl || '',
     purchaseUrl: initialData?.purchaseUrl || '',
     price: initialData?.price || '',
-    skinTypes: initialData?.skinTypes || [],
+    skinTypes: initialData?.skinTypes?.length ? initialData.skinTypes : ['Normal'],
     ingredientIds: initialData?.ingredients?.map((i: any) => i.ingredientId) || [],
-    bpomStatus: initialData?.bpomStatus || 'unverified',
+    bpomStatus: initialData?.bpomStatus || 'verified',
     bpomNumber: initialData?.bpomNumber || '',
     bpomUrl: initialData?.bpomUrl || '',
   });
-
-  // Derived state for benefits
-  const [resolvedBenefits, setResolvedBenefits] = useState<any[]>([]);
 
   useEffect(() => {
     Promise.all([
@@ -67,19 +65,13 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
     }).catch(console.error);
   }, []);
 
-  // Update resolved benefits when ingredient selection changes
-  useEffect(() => {
-    if (ingredients.length > 0) {
-      const selectedIngs = ingredients.filter(ing => formData.ingredientIds.includes(ing.id));
-      const benefitsMap = new Map();
-      selectedIngs.forEach(ing => {
-        ing.benefits?.forEach((ben: any) => {
-          benefitsMap.set(ben.id, ben);
-        });
-      });
-      setResolvedBenefits(Array.from(benefitsMap.values()));
-    }
-  }, [formData.ingredientIds, ingredients]);
+  const selectedIngredients = ingredients.filter(ingredient => formData.ingredientIds.includes(ingredient.id));
+  const filteredIngredients = ingredients.filter(ingredient => {
+    const query = ingredientSearch.trim().toLocaleLowerCase();
+    if (!query) return true;
+    const searchable = [ingredient.name, ingredient.inciName, ...(ingredient.aliases || [])].filter(Boolean).join(' ').toLocaleLowerCase();
+    return searchable.includes(query);
+  });
 
   const handleChange = (field: string, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -244,30 +236,66 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-3">Pilih Ingredients</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-2">
-              {ingredients.map(ing => (
+            <div className="relative mb-3">
+              <input
+                type="search"
+                value={ingredientSearch}
+                onChange={event => setIngredientSearch(event.target.value)}
+                aria-label="Cari ingredient"
+                placeholder="Cari nama ingredient, INCI, atau alias..."
+                className="w-full rounded-xl border border-[#E7DFD2] bg-white px-4 py-2.5 text-sm text-[#171816] outline-none transition focus:border-[#82917E] focus:ring-2 focus:ring-[#4A5D4B]/10"
+              />
+            </div>
+            <div className="grid max-h-72 grid-cols-1 gap-2 overflow-y-auto pr-2 sm:grid-cols-2">
+              {filteredIngredients.map(ing => (
                 <label key={ing.id} className="flex items-center gap-2 p-2 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
                   <input type="checkbox" checked={formData.ingredientIds.includes(ing.id)} onChange={() => handleIngredientToggle(ing.id)} className="rounded border-gray-300 text-gray-900 focus:ring-gray-900" />
-                  <span className="text-sm font-medium text-gray-700 line-clamp-1">{ing.name}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-gray-700">{ing.name}</span>
+                    {ing.inciName && ing.inciName !== ing.name && <span className="block truncate text-[10px] text-gray-400">INCI: {ing.inciName}</span>}
+                  </span>
                 </label>
               ))}
+              {filteredIngredients.length === 0 && <p className="col-span-full rounded-xl border border-dashed border-[#D8CFBF] p-4 text-sm text-[#77736B]">Ingredient tidak ditemukan.</p>}
             </div>
+            <p className="mt-2 text-xs text-[#77736B]">Terpilih: {selectedIngredients.length} ingredient</p>
           </div>
-          <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-50">
-            <h4 className="text-sm font-bold text-blue-900 mb-3">Manfaat Produk (Otomatis)</h4>
-            <p className="text-xs text-blue-700 mb-4">Manfaat berikut diekstrak secara otomatis dari ingredients yang Anda pilih. Anda tidak perlu mengaturnya secara manual.</p>
-            <ul className="space-y-2">
-              {resolvedBenefits.length > 0 ? (
-                resolvedBenefits.map(ben => (
-                  <li key={ben.id} className="flex items-start gap-2">
-                    <svg className="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>
-                    <span className="text-sm font-medium text-blue-900">{ben.name}</span>
-                  </li>
+          <div className="rounded-2xl border border-[#E7DFD2] bg-[#F4F0E8]/60 p-5">
+            <h4 className="mb-3 text-sm font-bold text-[#354536]">Manfaat Produk (Otomatis)</h4>
+            <p className="mb-4 text-xs text-[#4A5D4B]">Manfaat ditampilkan per ingredient, termasuk rujukan yang tercatat untuk ditinjau.</p>
+            <div className="max-h-[30rem] space-y-3 overflow-y-auto pr-1">
+              {selectedIngredients.length > 0 ? (
+                selectedIngredients.map(ingredient => (
+                  <section key={ingredient.id} className="rounded-2xl border border-[#E7DFD2] bg-white p-4">
+                    <h5 className="font-semibold text-[#171816]">{ingredient.name}</h5>
+                    {ingredient.inciName && <p className="mt-0.5 text-[11px] text-[#77736B]">INCI: {ingredient.inciName}</p>}
+                    {ingredient.benefits?.length ? (
+                      <ul className="mt-3 space-y-2.5">
+                        {ingredient.benefits.map((benefit: any) => (
+                          <li key={benefit.id} className="border-t border-[#F0ECE4] pt-2.5 first:border-0 first:pt-0">
+                            <p className="text-sm font-medium text-[#354536]">{benefit.name}</p>
+                            {benefit.evidence?.length ? benefit.evidence.map((item: any, evidenceIndex: number) => (
+                              <details key={item.id || evidenceIndex} className="mt-1.5 rounded-lg border border-[#E7DFD2] bg-[#FAF8F4] px-3 py-2 text-xs text-[#5E5C56]">
+                                <summary className="cursor-pointer font-semibold text-[#4A5D4B]">Rujukan kandidat · perlu ditinjau</summary>
+                                {item.sourceNames?.length > 0 && <p className="mt-1.5">Sumber tercatat: {item.sourceNames.join(', ')}.</p>}
+                                {item.evidenceSummary && <p className="mt-1">Catatan bahan: {item.evidenceSummary}</p>}
+                                {item.limitations && <p className="mt-1">Batasan: {item.limitations}</p>}
+                                {item.sourceCaveat && <p className="mt-1">{item.sourceCaveat}</p>}
+                                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                                  {item.sourceUrls?.map((url: string, sourceIndex: number) => <a key={`${url}-${sourceIndex}`} href={url} target="_blank" rel="noreferrer" className="font-semibold text-[#4A5D4B] underline">Buka situs rujukan {sourceIndex + 1}</a>)}
+                                </div>
+                              </details>
+                            )) : <p className="mt-1 text-xs text-[#8B4A42]">Rujukan spesifik untuk pasangan ini belum tersedia.</p>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="mt-2 text-xs italic text-[#77736B]">Belum ada manfaat yang terhubung.</p>}
+                  </section>
                 ))
               ) : (
-                <li className="text-sm text-blue-600/60 italic">Belum ada manfaat terdeteksi. Silakan pilih ingredient.</li>
+                <p className="text-sm italic text-[#77736B]">Pilih ingredient untuk melihat manfaat dan rujukannya.</p>
               )}
-            </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -324,20 +352,21 @@ export default function ProductForm({ initialData, isEditing = false }: ProductF
           </div>
 
           <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold text-gray-700 mb-1">Nomor BPOM / NIE *</label>
+              <div className="flex gap-2">
+                <input required type="text" value={formData.bpomNumber} onChange={e => handleChange('bpomNumber', e.target.value)} className="min-w-0 flex-1 rounded-xl border border-gray-200 px-4 py-2 uppercase outline-none focus:ring-2 focus:ring-gray-900" placeholder="Misal: NA18210100..." />
+                <button type="button" onClick={checkBpom} className="whitespace-nowrap rounded-xl bg-[#ECF1EC] px-4 py-2 text-sm font-bold text-[#354536] transition-colors hover:bg-[#DFEBDF]">
+                  Cek BPOM
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">Nomor diperlukan untuk menyimpan produk, termasuk bila statusnya belum terverifikasi.</p>
+            </div>
             {formData.bpomStatus === 'verified' && (
               <>
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Nomor BPOM / NIE</label>
-                  <div className="flex gap-2">
-                    <input type="text" value={formData.bpomNumber} onChange={e => handleChange('bpomNumber', e.target.value)} className="flex-1 px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 outline-none uppercase" placeholder="Misal: NA18210100..." />
-                    <button type="button" onClick={checkBpom} className="px-4 py-2 bg-blue-50 text-blue-700 font-bold text-sm rounded-xl hover:bg-blue-100 transition-colors whitespace-nowrap">
-                      Cek BPOM
-                    </button>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">Link CekBPOM</label>
-                  <input type="url" value={formData.bpomUrl} onChange={e => handleChange('bpomUrl', e.target.value)} className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-gray-900 outline-none" placeholder="https://cekbpom.pom.go.id/..." />
+                  <label className="block text-sm font-bold text-gray-700 mb-1">Link CekBPOM *</label>
+                  <input required type="url" value={formData.bpomUrl} onChange={e => handleChange('bpomUrl', e.target.value)} className="w-full rounded-xl border border-gray-200 px-4 py-2 outline-none focus:ring-2 focus:ring-gray-900" placeholder="https://cekbpom.pom.go.id/..." />
                 </div>
               </>
             )}

@@ -62,6 +62,12 @@ export default function Header({ user, isLoggedIn: initialIsLoggedIn = false }: 
     };
   }, [isSearchOpen]);
 
+  useEffect(() => {
+    if (isAdmin && !pathname.startsWith('/admin')) {
+      router.replace('/admin/dashboard');
+    }
+  }, [isAdmin, pathname, router]);
+
   const navLinks = [
     { name: 'Skincare', href: '/products' },
     { name: 'Skin Analysis', href: '/skin-analysis' },
@@ -101,7 +107,7 @@ export default function Header({ user, isLoggedIn: initialIsLoggedIn = false }: 
     }
   };
 
-  if (pathname.startsWith('/admin')) {
+  if (pathname.startsWith('/admin') || isAdmin) {
     return null;
   }
 

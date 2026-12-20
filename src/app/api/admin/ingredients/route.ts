@@ -14,13 +14,13 @@ export async function GET(request: Request) {
       const ingredients = await prisma.ingredient.findMany({
         orderBy: { name: 'asc' },
         include: {
-          benefits: { include: { benefit: true } },
+          benefits: { include: { benefit: true, evidence: true } },
           _count: { select: { products: true } }
         }
       });
       const formatted = ingredients.map(ing => ({
         ...ing,
-        benefits: ing.benefits.map(b => b.benefit)
+        benefits: ing.benefits.map(b => ({ ...b.benefit, ingredientName: ing.name, evidence: b.evidence }))
       }));
       return NextResponse.json({ data: formatted });
     }
@@ -36,7 +36,8 @@ export async function GET(request: Request) {
         include: {
           benefits: {
             include: {
-              benefit: true
+              benefit: true,
+              evidence: true
             }
           },
           _count: { select: { products: true } }
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     // Format response to flat benefits array
     const formatted = ingredients.map(ing => ({
       ...ing,
-      benefits: ing.benefits.map(b => b.benefit)
+      benefits: ing.benefits.map(b => ({ ...b.benefit, ingredientName: ing.name, evidence: b.evidence }))
     }));
     
     return NextResponse.json({

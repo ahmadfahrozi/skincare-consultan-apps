@@ -3,6 +3,9 @@ import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
+import ingredientsData from './data/ingredients.json';
+import benefitsData from './data/benefits.json';
+import ingredientBenefitEvidenceData from './data/ingredient-benefit-evidence.json';
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
@@ -82,408 +85,64 @@ async function main() {
     categoryCount++;
   }
 
-  // 3. BENEFITS (50+)
-  const benefitsData = [
-    'Membantu mencerahkan kulit',
-    'Membantu meratakan warna kulit',
-    'Membantu mengurangi tampilan noda hitam',
-    'Membantu menyamarkan bekas jerawat',
-    'Membantu menjaga kelembapan kulit',
-    'Membantu menghidrasi kulit secara mendalam',
-    'Membantu mengunci kelembapan kulit',
-    'Membantu memperkuat skin barrier',
-    'Membantu memperbaiki lapisan pelindung kulit',
-    'Membantu mengontrol produksi minyak berlebih',
-    'Membantu mengurangi kilap pada wajah',
-    'Membantu mengurangi tampilan pori',
-    'Membantu membersihkan pori secara mendalam',
-    'Membantu mencegah penyumbatan pori',
-    'Membantu mengangkat sel kulit mati',
-    'Membantu menghaluskan tekstur kulit',
-    'Membantu menenangkan kulit kemerahan',
-    'Membantu menenangkan kulit iritasi',
-    'Membantu meredakan peradangan ringan',
-    'Membantu mengurangi tampilan jerawat',
-    'Membantu merawat kulit berjerawat',
-    'Membantu mencegah timbulnya jerawat baru',
-    'Membantu menjaga elastisitas kulit',
-    'Membantu mengencangkan kulit',
-    'Membantu mengurangi tampilan garis halus',
-    'Membantu menyamarkan kerutan',
-    'Membantu melindungi kulit dari radikal bebas',
-    'Membantu melindungi kulit dari efek buruk lingkungan',
-    'Membantu menyegarkan kulit',
-    'Membantu menutrisi kulit',
-    'Membantu memberikan efek glowing',
-    'Membantu mengurangi tampilan mata panda',
-    'Membantu mengurangi pembengkakan di area mata',
-    'Membantu menyamarkan tanda penuaan dini',
-    'Membantu mempercepat regenerasi sel kulit',
-    'Membantu menstimulasi produksi kolagen',
-    'Membantu mengurangi kemerahan akibat paparan sinar matahari',
-    'Membantu menjaga kekenyalan kulit',
-    'Membantu melembutkan kulit',
-    'Membantu mencerahkan kulit kusam',
-    'Membantu merawat mikrobioma kulit',
-    'Membantu mengurangi komedo hitam (blackhead)',
-    'Membantu mengurangi komedo putih (whitehead)',
-    'Membantu menjaga pH kulit tetap seimbang',
-    'Membantu merawat kulit sensitif',
-    'Membantu mengurangi efek stres pada kulit',
-    'Membantu memperbaiki tekstur kulit yang kasar',
-    'Membantu menyamarkan hiperpigmentasi',
-    'Membantu membuat wajah tampak lebih awet muda',
-    'Membantu melindungi kulit dari kerusakan akibat sinar UV',
-    'Membantu mencegah flek hitam',
-    'Membantu memberikan sensasi dingin pada kulit'
-  ];
-
+  // 3. INGREDIENT + BENEFIT CATALOG
+  // JSON files under prisma/data are the editable source of truth for this catalog.
   let benefitCount = 0;
-  const benefitMap = new Map<string, string>(); // name -> id
-  for (const b of benefitsData) {
-    const ben = await prisma.benefit.upsert({
-      where: { name: b },
+  const benefitMap = new Map<string, string>();
+  for (const benefitData of benefitsData) {
+    const benefit = await prisma.benefit.upsert({
+      where: { name: benefitData.name },
       update: {},
-      create: { name: b }
+      create: { name: benefitData.name }
     });
-    benefitMap.set(b, ben.id);
+    benefitMap.set(benefitData.name, benefit.id);
     benefitCount++;
   }
 
-  // 4. INGREDIENTS (30+) & RELATIONS TO BENEFITS
-  const ingredientRelations = [
-    {
-      name: 'Niacinamide',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu meratakan warna kulit',
-        'Membantu menyamarkan bekas jerawat',
-        'Membantu mengontrol produksi minyak berlebih',
-        'Membantu mengurangi tampilan pori',
-        'Membantu memperkuat skin barrier'
-      ]
-    },
-    {
-      name: 'Hyaluronic Acid',
-      benefits: [
-        'Membantu menjaga kelembapan kulit',
-        'Membantu menghidrasi kulit secara mendalam',
-        'Membantu menjaga kekenyalan kulit',
-        'Membantu membuat wajah tampak lebih awet muda',
-        'Membantu mengurangi tampilan garis halus'
-      ]
-    },
-    {
-      name: 'Salicylic Acid',
-      benefits: [
-        'Membantu membersihkan pori secara mendalam',
-        'Membantu mengangkat sel kulit mati',
-        'Membantu mengontrol produksi minyak berlebih',
-        'Membantu mengurangi tampilan jerawat',
-        'Membantu merawat kulit berjerawat',
-        'Membantu mencegah penyumbatan pori',
-        'Membantu mengurangi komedo hitam (blackhead)',
-        'Membantu mengurangi komedo putih (whitehead)'
-      ]
-    },
-    {
-      name: 'Ceramide',
-      benefits: [
-        'Membantu memperkuat skin barrier',
-        'Membantu memperbaiki lapisan pelindung kulit',
-        'Membantu mengunci kelembapan kulit',
-        'Membantu menjaga kelembapan kulit',
-        'Membantu menenangkan kulit iritasi'
-      ]
-    },
-    {
-      name: 'Centella Asiatica',
-      benefits: [
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu menenangkan kulit iritasi',
-        'Membantu meredakan peradangan ringan',
-        'Membantu merawat kulit berjerawat',
-        'Membantu memperbaiki lapisan pelindung kulit'
-      ]
-    },
-    {
-      name: 'Retinol',
-      benefits: [
-        'Membantu mempercepat regenerasi sel kulit',
-        'Membantu menstimulasi produksi kolagen',
-        'Membantu mengurangi tampilan garis halus',
-        'Membantu menyamarkan kerutan',
-        'Membantu menyamarkan tanda penuaan dini',
-        'Membantu menghaluskan tekstur kulit'
-      ]
-    },
-    {
-      name: 'Vitamin C',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu meratakan warna kulit',
-        'Membantu melindungi kulit dari radikal bebas',
-        'Membantu menstimulasi produksi kolagen',
-        'Membantu mengurangi tampilan noda hitam',
-        'Membantu mencerahkan kulit kusam'
-      ]
-    },
-    {
-      name: 'Panthenol',
-      benefits: [
-        'Membantu menenangkan kulit iritasi',
-        'Membantu menjaga kelembapan kulit',
-        'Membantu menghidrasi kulit secara mendalam',
-        'Membantu meredakan peradangan ringan'
-      ]
-    },
-    {
-      name: 'Glycerin',
-      benefits: [
-        'Membantu menjaga kelembapan kulit',
-        'Membantu menghidrasi kulit secara mendalam',
-        'Membantu mengunci kelembapan kulit'
-      ]
-    },
-    {
-      name: 'Peptides',
-      benefits: [
-        'Membantu menstimulasi produksi kolagen',
-        'Membantu menjaga elastisitas kulit',
-        'Membantu mengencangkan kulit',
-        'Membantu mengurangi tampilan garis halus'
-      ]
-    },
-    {
-      name: 'Alpha Arbutin',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu mengurangi tampilan noda hitam',
-        'Membantu menyamarkan hiperpigmentasi',
-        'Membantu mencegah flek hitam'
-      ]
-    },
-    {
-      name: 'Bakuchiol',
-      benefits: [
-        'Membantu mengurangi tampilan garis halus',
-        'Membantu menyamarkan tanda penuaan dini',
-        'Membantu menstimulasi produksi kolagen',
-        'Membantu merawat kulit berjerawat'
-      ]
-    },
-    {
-      name: 'Tea Tree',
-      benefits: [
-        'Membantu merawat kulit berjerawat',
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu mengurangi kilap pada wajah',
-        'Membantu mengontrol produksi minyak berlebih'
-      ]
-    },
-    {
-      name: 'Mugwort',
-      benefits: [
-        'Membantu menenangkan kulit iritasi',
-        'Membantu meredakan peradangan ringan',
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu membersihkan pori secara mendalam'
-      ]
-    },
-    {
-      name: 'SymWhite 377',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu menyamarkan bekas jerawat',
-        'Membantu mengurangi tampilan noda hitam',
-        'Membantu menyamarkan hiperpigmentasi'
-      ]
-    },
-    {
-      name: 'Tranexamic Acid',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu meratakan warna kulit',
-        'Membantu menyamarkan bekas jerawat',
-        'Membantu mengurangi tampilan noda hitam'
-      ]
-    },
-    {
-      name: 'Glycolic Acid',
-      benefits: [
-        'Membantu mengangkat sel kulit mati',
-        'Membantu menghaluskan tekstur kulit',
-        'Membantu mencerahkan kulit kusam',
-        'Membantu mempercepat regenerasi sel kulit'
-      ]
-    },
-    {
-      name: 'Lactic Acid',
-      benefits: [
-        'Membantu mengangkat sel kulit mati',
-        'Membantu menjaga kelembapan kulit',
-        'Membantu menghaluskan tekstur kulit',
-        'Membantu mencerahkan kulit kusam'
-      ]
-    },
-    {
-      name: 'Snail Mucin',
-      benefits: [
-        'Membantu menghidrasi kulit secara mendalam',
-        'Membantu memperbaiki lapisan pelindung kulit',
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu meredakan peradangan ringan'
-      ]
-    },
-    {
-      name: 'Zinc PCA',
-      benefits: [
-        'Membantu mengontrol produksi minyak berlebih',
-        'Membantu merawat kulit berjerawat',
-        'Membantu menenangkan kulit kemerahan'
-      ]
-    },
-    {
-      name: 'Allantoin',
-      benefits: [
-        'Membantu menenangkan kulit iritasi',
-        'Membantu melembutkan kulit',
-        'Membantu mempercepat regenerasi sel kulit',
-        'Membantu menjaga kelembapan kulit'
-      ]
-    },
-    {
-      name: 'Green Tea Extract',
-      benefits: [
-        'Membantu melindungi kulit dari radikal bebas',
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu mengontrol produksi minyak berlebih'
-      ]
-    },
-    {
-      name: 'Licorice Extract',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu meredakan peradangan ringan',
-        'Membantu menyamarkan hiperpigmentasi'
-      ]
-    },
-    {
-      name: 'Propolis',
-      benefits: [
-        'Membantu merawat kulit berjerawat',
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu menutrisi kulit',
-        'Membantu melindungi kulit dari radikal bebas'
-      ]
-    },
-    {
-      name: 'Galactomyces',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu meratakan warna kulit',
-        'Membantu mengontrol produksi minyak berlebih',
-        'Membantu memberikan efek glowing'
-      ]
-    },
-    {
-      name: 'Kojic Acid',
-      benefits: [
-        'Membantu mencerahkan kulit',
-        'Membantu mengurangi tampilan noda hitam',
-        'Membantu menyamarkan hiperpigmentasi',
-        'Membantu meratakan warna kulit'
-      ]
-    },
-    {
-      name: 'Calendula',
-      benefits: [
-        'Membantu menenangkan kulit iritasi',
-        'Membantu meredakan peradangan ringan',
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu merawat kulit sensitif'
-      ]
-    },
-    {
-      name: 'Witch Hazel',
-      benefits: [
-        'Membantu mengurangi tampilan pori',
-        'Membantu mengontrol produksi minyak berlebih',
-        'Membantu menyegarkan kulit',
-        'Membantu merawat kulit berjerawat'
-      ]
-    },
-    {
-      name: 'Vitamin E',
-      benefits: [
-        'Membantu melindungi kulit dari radikal bebas',
-        'Membantu menjaga kelembapan kulit',
-        'Membantu melembutkan kulit',
-        'Membantu melindungi kulit dari efek buruk lingkungan'
-      ]
-    },
-    {
-      name: 'Squalane',
-      benefits: [
-        'Membantu mengunci kelembapan kulit',
-        'Membantu menjaga kekenyalan kulit',
-        'Membantu menghaluskan tekstur kulit',
-        'Membantu merawat mikrobioma kulit'
-      ]
-    },
-    {
-      name: 'Aloe Vera',
-      benefits: [
-        'Membantu menenangkan kulit kemerahan',
-        'Membantu menenangkan kulit iritasi',
-        'Membantu menghidrasi kulit secara mendalam',
-        'Membantu mengurangi kemerahan akibat paparan sinar matahari',
-        'Membantu memberikan sensasi dingin pada kulit'
-      ]
-    },
-    {
-      name: 'Caffeine',
-      benefits: [
-        'Membantu mengurangi tampilan mata panda',
-        'Membantu mengurangi pembengkakan di area mata',
-        'Membantu menyegarkan kulit',
-        'Membantu melindungi kulit dari radikal bebas'
-      ]
-    }
-  ];
+  const ingredientMap = new Map<string, string>();
+  for (const ingredientData of ingredientsData) {
+    const ingredient = await prisma.ingredient.upsert({
+      where: { name: ingredientData.name },
+      update: { inciName: ingredientData.inciName, aliases: ingredientData.aliases, description: ingredientData.description, limitations: ingredientData.limitations },
+      create: { name: ingredientData.name, inciName: ingredientData.inciName, aliases: ingredientData.aliases, description: ingredientData.description, limitations: ingredientData.limitations }
+    });
+    ingredientMap.set(ingredientData.name, ingredient.id);
+  }
 
   let ingredientCount = 0;
   let relationCount = 0;
+  for (const ingredientData of ingredientsData) {
+    const ingredientId = ingredientMap.get(ingredientData.name);
+    if (!ingredientId) continue;
+    const evidenceRows = ingredientBenefitEvidenceData.filter(row => row.ingredientName === ingredientData.name);
+    if (!evidenceRows.length) continue;
 
-  for (const iData of ingredientRelations) {
-    const ing = await prisma.ingredient.upsert({
-      where: { name: iData.name },
-      update: {},
-      create: { name: iData.name }
-    });
+    await prisma.ingredientBenefit.deleteMany({ where: { ingredientId } });
     ingredientCount++;
-
-    // Refresh relations for this ingredient:
-    // First, delete existing relations so we don't just infinitely append or fail on unique constraints
-    // This makes sure the relations match exactly our master data here.
-    await prisma.ingredientBenefit.deleteMany({
-      where: { ingredientId: ing.id }
-    });
-
-    // Create the updated relations
-    for (const benName of iData.benefits) {
-      const benId = benefitMap.get(benName);
-      if (benId) {
-        await prisma.ingredientBenefit.create({
-          data: {
-            ingredientId: ing.id,
-            benefitId: benId
-          }
-        });
-        relationCount++;
-      } else {
-        console.warn(`WARNING: Benefit '${benName}' not found in master list for ingredient '${iData.name}'`);
+    for (const evidence of evidenceRows) {
+      const benefitId = benefitMap.get(evidence.benefitName);
+      if (!benefitId) {
+        console.warn("WARNING: Benefit " + evidence.benefitName + " missing for " + ingredientData.name);
+        continue;
       }
+      await prisma.ingredientBenefit.create({
+        data: {
+          ingredientId,
+          benefitId,
+          evidence: {
+            create: {
+              sourceNames: evidence.sourceNames,
+              sourceUrls: evidence.sourceUrls,
+              evidenceLevel: evidence.evidenceLevel,
+              reviewStatus: evidence.reviewStatus,
+              evidenceSummary: evidence.evidenceSummary,
+              limitations: evidence.limitations,
+              sourceCaveat: evidence.sourceCaveat
+            }
+          }
+        }
+      });
+      relationCount++;
     }
   }
 
