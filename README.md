@@ -1,180 +1,252 @@
 # SkinCheck
 
-SkinCheck adalah aplikasi web untuk menemukan produk skincare berdasarkan katalog, memeriksa nomor BPOM, melakukan analisis visual kulit, dan memantau progres perawatan. Aplikasi ini dibuat sebagai proyek tim; README ini menjelaskan cara menjalankan aplikasi, memahami alur data, dan mengambil perubahan dari anggota tim.
+**Tugas Besar Mata Kuliah Rekayasa Kecerdasan Buatan**
 
-## Fitur utama
+**Kelompok 1**
 
-- **Katalog produk** dengan filter kategori, brand, tipe kulit, bahan, manfaat, dan status BPOM.
-- **Panel admin** untuk mengelola produk, brand, kategori, komposisi, manfaat, impor katalog, dan status BPOM.
-- **Relasi komposisi–manfaat** yang dipakai untuk menurunkan manfaat produk dan mencari rekomendasi. Rujukan setiap relasi disimpan bersama status tinjauannya.
-- **Face Scan** untuk mengirim foto, meninjau temuan, menentukan prioritas, memilih produk, dan menyiapkan rutinitas.
-- **Skin Progress** untuk membuat baseline dan mencatat perubahan dari pemeriksaan berikutnya.
-- **AI Skincare Consultant** yang memakai Google Gemini.
+| No. | Nama | NIM |
+|---|---|---|
+| 1 | Ahmad Fahrozi | 3.34.24.0.01 |
+| 2 | Ari Prabowo | 3.34.24.0.03 |
+| 3 | Biges Gumilang | 3.34.24.0.05 |
+| 4 | Eu Kharistia B. | 3.34.24.0.07 |
+| 5 | Gema Admaja | 3.34.24.0.09 |
+| 6 | Halima Hadi Alfina | 3.34.24.0.10 |
+| 7 | Madania Aldanita | 3.34.24.0.12 |
+| 8 | Rayya Akbar | 3.34.24.0.20 |
 
-Analisis visual dan rekomendasi bersifat informatif, bukan diagnosis medis. Status BPOM dan klaim bahan perlu didukung data yang ditinjau.
+SkinCheck adalah aplikasi web untuk mengenali kondisi kulit secara visual, mencari produk skincare berdasarkan komposisi dan manfaat, memeriksa informasi BPOM, serta mencatat perkembangan kulit. Aplikasi menggunakan Google Gemini untuk membantu analisis visual dan konsultasi.
+
+## Latar belakang
+
+Banyaknya pilihan skincare membuat pengguna perlu membandingkan bahan, manfaat, harga, dan kecocokan dengan kondisi kulit. Informasi tersebut tersebar di berbagai tempat. Pengguna juga membutuhkan catatan yang konsisten untuk melihat perubahan kulit dari waktu ke waktu.
+
+## Permasalahan
+
+1. Bagaimana membantu pengguna menemukan produk sesuai keluhan, profil kulit, dan anggaran?
+2. Bagaimana menghubungkan komposisi produk dengan manfaat dan sumber rujukannya?
+3. Bagaimana membantu pengguna memeriksa informasi produk melalui layanan BPOM?
+4. Bagaimana menggunakan AI untuk membantu mengamati kondisi visual kulit?
+5. Bagaimana menyimpan hasil pemeriksaan dan membandingkan perubahan dari waktu ke waktu?
+
+## Tujuan dan manfaat
+
+SkinCheck dikembangkan untuk menyediakan katalog yang dapat dicari, rekomendasi berdasarkan data produk, analisis visual dengan bantuan AI, dan riwayat perawatan.
+
+| Pihak | Manfaat |
+|---|---|
+| Pengguna | Memahami komposisi, mencari kandidat produk, dan mencatat perubahan kulit |
+| Admin | Mengelola katalog, bahan, manfaat, dan informasi BPOM |
+| Pengembang | Memelihara alur aplikasi dan relasi data melalui struktur yang terdokumentasi |
+
+## Arsitektur sistem
+
+```mermaid
+flowchart TD
+  U[Pengguna] --> UI[Antarmuka Next.js]
+  A[Admin] --> UI
+  UI --> API[API Next.js]
+  API --> P[Prisma]
+  P --> DB[(PostgreSQL / Supabase)]
+  API --> AI[Google Gemini]
+  API --> BPOM[Cek BPOM]
+```
+
+Antarmuka mengirim permintaan ke server Next.js. Server memeriksa sesi untuk fitur yang memerlukan login, mengolah permintaan, dan mengakses PostgreSQL melalui Prisma. Integrasi Gemini dan layanan BPOM dipanggil dari server.
 
 ## Teknologi
 
-- Next.js 16 App Router, React 19, TypeScript
-- Tailwind CSS 4
-- PostgreSQL, Prisma 7, dan Prisma PostgreSQL adapter
-- Google Gemini API
-- Node.js 20.9 atau lebih baru
+| Teknologi | Kegunaan |
+|---|---|
+| Next.js dan React | Halaman, komponen antarmuka, dan API |
+| TypeScript | Tipe data untuk kode aplikasi |
+| Tailwind CSS | Gaya tampilan |
+| Prisma dan PostgreSQL | Akses data dan penyimpanan relasional |
+| Supabase | Penyedia PostgreSQL yang dapat diakses melalui `DATABASE_URL` |
+| Google Gemini | Analisis visual, penjelasan rekomendasi, dan konsultasi AI |
 
-## Menjalankan proyek secara lokal
+## Fitur aplikasi
 
-### 1. Siapkan kebutuhan
+### Katalog produk
 
-Pastikan Node.js, npm, dan PostgreSQL tersedia. Buat database lokal bernama `skincareapp` atau sesuaikan nama database di `DATABASE_URL`.
+Pengguna dapat mencari dan menyaring produk berdasarkan informasi katalog seperti kategori, brand, tipe kulit, komposisi, dan manfaat. Halaman detail menampilkan informasi produk yang tersedia.
 
-### 2. Pasang dependency dan konfigurasi environment
+### Face Scan dan rekomendasi
+
+Pengguna mengunggah foto atau memakai kamera, lalu mengisi profil kulit. Gemini menganalisis foto dan menghasilkan temuan visual. Pengguna meninjau dan memvalidasi temuan AI dengan memilih sesuai, tidak sesuai, atau belum yakin. Setelah itu pengguna menentukan prioritas masalah, anggaran, dan produk yang sudah dimiliki. Sistem menyaring dan memberi skor kandidat dari katalog berdasarkan relasi bahan dan manfaat. Pengguna dapat memilih produk tambahan atau melanjutkan tanpa tambahan untuk menyusun saran pemakaian.
+
+### Skin Progress
+
+Pengguna dapat menjadikan hasil scan sebagai pemeriksaan awal dan menambahkan catatan berikutnya. Riwayat menyimpan temuan, foto yang tersedia, serta produk dan rutinitas yang dicatat untuk membantu membandingkan perubahan.
+
+### AI Consultant
+
+Pengguna dapat mengajukan pertanyaan tentang skincare melalui percakapan dengan bantuan Gemini. Riwayat percakapan disimpan untuk pengguna yang masuk.
+
+### Pemeriksaan BPOM
+
+Pengguna dapat mencari informasi produk melalui layanan Cek BPOM. Hasil bergantung pada respons layanan tersebut.
+
+### Panel admin
+
+Admin mengelola produk, brand, kategori, bahan, dan manfaat. Saat komposisi dipilih, form menampilkan manfaat yang terhubung beserta informasi rujukan dan status tinjau. Admin juga dapat mengimpor katalog.
+
+## Cara kerja AI dan rekomendasi
+
+1. Server menerima foto dan konteks profil kulit pengguna setelah memeriksa sesi.
+2. Gemini menganalisis foto dan menghasilkan temuan visual terstruktur dalam bahasa Indonesia.
+3. Pengguna meninjau dan memvalidasi hasil AI, lalu menentukan prioritas berdasarkan keluhan yang dirasakan.
+4. Server menyaring katalog berdasarkan preferensi, komposisi, dan produk yang sudah dimiliki, lalu memberi skor berdasarkan kecocokan manfaat.
+5. Gemini dapat membantu menjelaskan kandidat. Jika penjelasan gagal, sistem memakai informasi komposisi dari katalog.
+6. Hasil dan pilihan pengguna dapat dicatat dalam Skin Progress.
+
+Analisis visual bersifat informatif dan tidak menggantikan pemeriksaan medis.
+
+## Struktur database dan ERD
+
+Definisi lengkap ada di [prisma/schema.prisma](prisma/schema.prisma). Diagram berikut menampilkan hubungan utama antartabel.
+
+```mermaid
+erDiagram
+  BRANDS ||--o{ PRODUCTS : has
+  CATEGORIES ||--o{ PRODUCTS : has
+  PRODUCTS ||--o{ PRODUCT_INGREDIENTS : contains
+  INGREDIENTS ||--o{ PRODUCT_INGREDIENTS : used_in
+  INGREDIENTS ||--o{ INGREDIENT_BENEFITS : linked_to
+  BENEFITS ||--o{ INGREDIENT_BENEFITS : linked_to
+  INGREDIENT_BENEFITS ||--o{ INGREDIENT_BENEFIT_EVIDENCE : has
+  USERS ||--o{ SKIN_ANALYSES : performs
+  USERS ||--o{ SKIN_PROGRESS : tracks
+  SKIN_PROGRESS ||--o{ SKIN_PROGRESS_LOGS : contains
+  SKIN_ANALYSES o|--o| SKIN_PROGRESS_LOGS : links
+  SKIN_PROGRESS_LOGS ||--o{ SKIN_PROGRESS_FINDINGS : records
+  SKIN_PROGRESS_LOGS ||--o{ SKIN_PROGRESS_PRODUCTS : records
+  SKIN_PROGRESS_LOGS ||--o| SKIN_PROGRESS_PHOTOS : stores
+  PRODUCTS o|--o{ SKIN_PROGRESS_PRODUCTS : references
+  USERS ||--o{ CHAT_SESSIONS : owns
+  CHAT_SESSIONS ||--o{ CHAT_MESSAGES : contains
+```
+
+| Kelompok | Tabel |
+|---|---|
+| Akun | `users` |
+| Katalog | `brands`, `categories`, `products` |
+| Komposisi | `ingredients`, `benefits`, `product_ingredients`, `ingredient_benefits` |
+| Rujukan | `ingredient_benefit_evidence` |
+| Analisis | `skin_analyses` |
+| Progres | `skin_progress`, `skin_progress_logs`, `skin_progress_findings`, `skin_progress_products`, `skin_progress_photos` |
+| Konsultasi | `chat_sessions`, `chat_messages` |
+
+Data master bahan, manfaat, dan rujukan awal berada di [prisma/data](prisma/data/). Rujukan awal masih berstatus `needs_review` dan `unverified`. Tautan situs umum perlu dilengkapi sumber spesifik sebelum klaim ditinjau.
+
+## Struktur folder
+
+```text
+src/
+  app/           Halaman dan API Next.js
+  components/    Komponen antarmuka
+  lib/           Prisma, autentikasi, Gemini, dan utilitas
+prisma/
+  schema.prisma  Model dan relasi database
+  migrations/    Riwayat perubahan skema
+  data/          Data master komposisi dan manfaat
+  seed*.ts       Pengisian data awal dan demo
+public/          Aset statis
+```
+
+## Kode penting
+
+| File | Fungsi | Bagian kode penting |
+|---|---|---|
+| [src/lib/ai/gemini.ts](src/lib/ai/gemini.ts) | Menghubungkan server dengan API Gemini | `apiKeys` membaca key dari environment, `GoogleGenAI` membuat klien, `isQuotaError` mendeteksi kuota, dan `generateContent` mencoba key cadangan jika diperlukan. |
+| [src/app/api/skin-analysis/analyze/route.ts](src/app/api/skin-analysis/analyze/route.ts) | Menerima foto dan profil untuk analisis visual AI | `POST` memeriksa sesi dan foto, `visionPrompt` mengatur format temuan, `geminiClient.models.generateContent` mengirim permintaan, dan `prisma.skinAnalysis.create` menyimpan hasil. |
+| [src/app/api/skin-analysis/recommendations/route.ts](src/app/api/skin-analysis/recommendations/route.ts) | Memilih kandidat produk sesuai prioritas pengguna | `benefitMatchesProblem` mencocokkan masalah dengan manfaat, `prisma.product.findMany` mengambil kandidat, dan `chosen` memberi skor serta mengurutkan produk. |
+| [src/lib/skinProgress.ts](src/lib/skinProgress.ts) | Membantu mengolah temuan dan perubahan progres | `severityScore` mengubah tingkat temuan menjadi skor, `inferFindingStatus` membandingkan tingkat temuan, dan `getProgressFindings` memvalidasi data temuan. |
+| [src/app/api/bpom/verify/route.ts](src/app/api/bpom/verify/route.ts) | Memeriksa informasi produk melalui Cek BPOM | `POST` mengambil token dan cookie, mengirim pencarian ke `produk-dt/12`, lalu menormalisasi hasil dan memperbarui produk katalog jika ditemukan. |
+| [src/components/admin/ProductForm.tsx](src/components/admin/ProductForm.tsx) | Menampilkan form produk serta manfaat berdasarkan komposisi | `filteredIngredients` mencari bahan, `handleIngredientToggle` mengatur pilihan, dan `selectedIngredients` dipakai untuk menampilkan manfaat serta rujukan. |
+| [src/lib/prisma.ts](src/lib/prisma.ts) | Menghubungkan aplikasi dengan PostgreSQL | `Pool` membaca `DATABASE_URL`, `PrismaPg` membuat adapter, dan `PrismaClient` menyediakan akses ke model database. |
+| [prisma/schema.prisma](prisma/schema.prisma) | Mendefinisikan model dan relasi database | `Product`, `Ingredient`, `ProductIngredient`, `IngredientBenefit`, dan `IngredientBenefitEvidence` menunjukkan hubungan produk, bahan, manfaat, serta rujukan. Model `SkinAnalysis` dan `SkinProgress` menyimpan hasil serta progres. |
+
+## Keterbatasan dan pengembangan
+
+- Analisis Face Scan masih menggunakan API AI Google Gemini dengan validasi temuan oleh pengguna. SkinCheck belum mengembangkan model machine learning atau computer vision khusus yang dilatih dan dievaluasi sendiri.
+- Pencahayaan, sudut, dan kualitas foto dapat memengaruhi pengamatan visual.
+- Fitur AI bergantung pada koneksi dan kuota Gemini.
+- Manfaat bahan dipengaruhi formulasi produk. Rujukan awal masih memerlukan peninjauan per klaim.
+- Pemeriksaan BPOM bergantung pada ketersediaan layanan eksternal.
+- Pengembangan berikutnya dapat memperluas katalog, meninjau bukti ilmiah, dan meningkatkan konsistensi perbandingan foto.
+
+## Kesimpulan
+
+SkinCheck menggabungkan katalog, relasi komposisi dan manfaat, analisis visual dengan bantuan Gemini, serta pencatatan progres dalam satu aplikasi. Hasilnya membantu pengguna mengatur informasi perawatan kulit dan tetap memerlukan penilaian pengguna serta tenaga kesehatan bila diperlukan.
+
+## Panduan menjalankan proyek
+
+### Prasyarat
+
+Siapkan Node.js yang didukung Next.js 16, npm, database PostgreSQL atau Supabase, dan API key Gemini untuk fitur AI.
+
+### Instalasi
 
 ```bash
 npm install
 ```
 
-Salin `.env.example` menjadi `.env`, lalu isi nilainya. PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Bash/macOS/Linux:
-
-```bash
-cp .env.example .env
-```
-
-Variabel yang dipakai:
+Salin `.env.example` menjadi `.env`. Di PowerShell gunakan `Copy-Item .env.example .env`. Di macOS atau Linux gunakan `cp .env.example .env`.
 
 | Variabel | Kegunaan |
 |---|---|
-| `DATABASE_URL` | Koneksi PostgreSQL lokal atau URI Supabase dari menu Connect |
-| `GEMINI_API_KEY` | Key utama untuk fitur Gemini |
-| `GEMINI_API_KEY_FALLBACK` | Key opsional dari project Gemini lain sebagai fallback kuota |
-| `JWT_SECRET` | Kunci signing sesi login; gunakan string acak yang panjang |
+| `DATABASE_URL` | URI PostgreSQL lokal atau Supabase |
+| `GEMINI_API_KEY` | Key Gemini utama |
+| `GEMINI_API_KEY_FALLBACK` | Key opsional yang dicoba ketika key utama mencapai kuota |
+| `JWT_SECRET` | Rahasia acak untuk sesi login |
 
-Jangan commit `.env` atau memasukkan API key ke kode sumber.
+Simpan rahasia hanya di environment lokal atau pengaturan deployment. Jangan commit `.env`.
 
-### Menghubungkan ke Supabase
+### Supabase
 
-Database aplikasi memakai PostgreSQL Supabase melalui Prisma dan koneksi server-side. Karena itu aplikasi hanya memerlukan `DATABASE_URL`; `SUPABASE_URL` dan publishable/anon key tidak dipakai oleh alur database Prisma.
+Buka proyek Supabase lalu pilih **Connect**. Salin URI PostgreSQL ke `DATABASE_URL`. Gunakan koneksi direct jika jaringan mendukung IPv6 atau Session pooler untuk jaringan IPv4. Untuk deployment serverless, ikuti pilihan koneksi pooler pada Dashboard.
 
-1. Buka Supabase Dashboard proyek **Skincareapp** lalu pilih **Connect**.
-2. Salin URI PostgreSQL dan simpan sebagai `DATABASE_URL` di `.env` lokal. Jangan kirim password ke chat atau commit ke repository.
-3. Gunakan direct connection untuk lingkungan yang mendukung IPv6. Untuk jaringan IPv4 atau deployment serverless, pilih URI pooler yang sesuai dari menu **Connect**.
-4. Jalankan `npm run db:generate`, lalu `npm run db:push` untuk menyelaraskan skema Prisma.
-5. Isi data master dengan `npm run db:seed:ingredient-catalog`. Seed ini mengisi komposisi, manfaat, relasi dan rujukan; seed ini tidak membuat akun admin.
+Skema SkinCheck menggunakan Prisma dari server. RLS diaktifkan pada tabel aplikasi di proyek Supabase yang disiapkan. Pastikan kredensial database tetap berada di server.
 
-Project Supabase yang disiapkan untuk repository ini berada di region `ap-south-1`. Skema terdiri dari 17 tabel dan RLS diaktifkan untuk semua tabel. Prisma mengakses database dari server aplikasi memakai kredensial database di `DATABASE_URL`; jangan gunakan kredensial database pada browser. RLS tidak menggantikan autentikasi/otorisasi aplikasi.
-
-Database Supabase mulai dengan katalog bahan dan manfaat, tetapi produk dan akun tetap perlu diisi lewat panel admin atau seed development yang sesuai. Jangan menjalankan seed demo atau memakai password admin development di database bersama/produksi.
-
-### 3. Buat tabel dan isi data awal
+### Skema dan data awal
 
 ```bash
-npm run db:setup
+npm run db:generate
 ```
 
-Perintah ini menyinkronkan `prisma/schema.prisma` ke database yang ditunjuk oleh `DATABASE_URL`, lalu menjalankan seed utama. Seed membuat atau memperbarui master katalog dan akun admin development. Seed tidak membuat produk; produk yang sudah ada tetap dipertahankan. Seed utama juga mengatur ulang password akun admin seed menjadi nilai awal di bawah setiap kali dijalankan.
+Untuk database development baru, sinkronkan skema dan isi katalog bahan bila diperlukan.
 
-Login admin development:
+```bash
+npm run db:push
+npm run db:seed:ingredient-catalog
+```
 
-- Username: `admin123`
-- Password: `password123`
+Seed utama `npm run db:seed` juga membuat akun admin development dan mengatur ulang password akun seed menjadi `password123` dengan username `admin123`. Perintah `npm run db:setup` menjalankan `db:push` dan seed utama. Gunakan akun tersebut hanya untuk development lokal. Hindari seed utama pada database bersama atau produksi.
 
-Gunakan hanya untuk development lokal dan ubah password sebelum dipakai di lingkungan bersama atau deployment.
+Seed katalog bahan memperbarui relasi bahan dan manfaat berdasarkan file sumber. Tinjau dampaknya sebelum menjalankan seed pada database yang sudah berisi perubahan admin. Seed demo tersedia melalui `npm run db:seed:demo` untuk lingkungan development.
 
-### 4. Jalankan aplikasi
+### Menjalankan aplikasi
 
 ```bash
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Untuk masuk sebagai admin development, buka `/admin/login`; setelah berhasil login akun admin diarahkan ke `/admin/dashboard`.
+Buka [http://localhost:3000](http://localhost:3000). Login admin tersedia di `/admin/login`.
 
-## Memahami alur aplikasi
-
-### Produk, komposisi, dan manfaat
-
-Saat admin memilih komposisi produk, aplikasi mencari relasi komposisi–manfaat di database. Manfaat yang terhubung dikumpulkan untuk produk tersebut. Rujukan dan status tinjau dapat dilihat per komposisi pada form admin.
-
-```mermaid
-flowchart LR
-  Admin --> Product[Produk]
-  Product --> ProductIngredient[Komposisi produk]
-  ProductIngredient --> Ingredient[Bahan]
-  Ingredient --> IngredientBenefit[Relasi bahan–manfaat]
-  IngredientBenefit --> Benefit[Manfaat]
-  IngredientBenefit --> Evidence[Rujukan dan status tinjau]
-  Benefit --> Recommendation[Filter dan rekomendasi]
-```
-
-Data master katalog ada di [`prisma/data/`](prisma/data/):
-
-- `ingredients.json`: nama tampilan, label INCI, alias, deskripsi, dan batasan.
-- `benefits.json`: nama manfaat baku.
-- `ingredient-benefit-evidence.json`: pasangan bahan–manfaat, catatan bukti, sumber, batasan, dan status tinjau.
-
-> Data awal rujukan berasal dari CSV referensi yang menyebut beberapa sumber secara umum. Baris impor diberi status `needs_review` dan `unverified`; tautan ke situs sumber adalah lokasi pencarian, bukan bukti spesifik untuk suatu klaim. Tambahkan judul dokumen/studi dan tautan langsung sebelum menandai relasi sebagai `approved`.
-
-### Face Scan dan Skin Progress
-
-Face Scan menerima foto dan profil kulit, menyimpan hasil analisis, lalu memakai prioritas masalah, anggaran, produk milik user, serta katalog untuk menyusun kandidat. User dapat memilih produk dan menambahkan hasil scan ke Skin Progress. Skin Progress menyimpan baseline dan log berikutnya untuk dibandingkan.
-
-Gemini dipakai untuk analisis atau penjelasan AI. Pemilihan produk tetap dibatasi pada data katalog yang ada di database.
-
-### Model database utama
-
-| Kelompok | Model utama | Peran |
-|---|---|---|
-| Katalog | `Brand`, `Category`, `Product` | Data produk yang dikelola admin |
-| Komposisi | `Ingredient`, `Benefit`, `ProductIngredient`, `IngredientBenefit` | Bahan produk dan manfaat yang terhubung |
-| Bukti | `IngredientBenefitEvidence` | Sumber, batasan, tingkat bukti, dan status tinjau relasi bahan–manfaat |
-| Analisis | `SkinAnalysis` | Riwayat hasil Face Scan |
-| Progres | `SkinProgress`, `SkinProgressLog`, `SkinProgressFinding`, `SkinProgressPhoto`, `SkinProgressProduct` | Baseline, pemeriksaan berikutnya, temuan, foto, dan produk yang digunakan |
-| Konsultasi | `ChatSession`, `ChatMessage` | Riwayat AI Consultant |
-| Akun | `User` | Akun user dan role admin |
-
-Definisi lengkap ada di [`prisma/schema.prisma`](prisma/schema.prisma).
-
-## Peta repository
-
-```text
-src/
-  app/                    Halaman App Router dan API route
-    admin/                Dashboard dan pengelolaan katalog
-    api/                  Endpoint auth, katalog, BPOM, Gemini, scan, progres
-    skin-analysis/        Alur Face Scan dan riwayat
-    skin-progress/        Pemantauan progres
-  components/             Komponen UI publik dan admin
-  lib/                    Prisma, autentikasi, Gemini, validasi, utilitas
-prisma/
-  schema.prisma           Model database
-  migrations/             SQL perubahan skema yang dicatat di repo
-  data/                   Sumber data bahan, manfaat, dan bukti relasi
-  seed.ts                 Seed utama katalog dan akun development
-  seed-ingredient-catalog.ts  Seed khusus relasi komposisi–manfaat
-  seed-demo.ts            Seed akun dan riwayat progres demo
-public/                   Aset statis
-```
-
-### Halaman penting
+### Halaman utama
 
 | URL | Fungsi |
 |---|---|
-| `/` | Beranda publik; sesi admin diarahkan ke dashboard admin |
+| `/` | Beranda |
 | `/products` | Katalog produk |
 | `/skin-analysis` | Face Scan |
-| `/skin-analysis/history` | Riwayat Face Scan |
-| `/skin-progress` | Ringkasan progres kulit |
+| `/skin-analysis/history` | Riwayat analisis |
+| `/skin-progress` | Pemantauan kulit |
 | `/verify` | Pemeriksaan BPOM |
-| `/consultant` | AI Skincare Consultant |
-| `/admin/dashboard` | Ringkasan katalog admin |
-| `/admin/products` | Daftar produk admin |
-| `/admin/products/new` | Input produk |
-| `/admin/ingredients` | Pengelolaan komposisi |
-| `/admin/benefits` | Pengelolaan manfaat |
+| `/consultant` | Konsultasi AI |
+| `/admin/dashboard` | Dashboard admin |
+| `/admin/products` | Pengelolaan produk |
 
 ## Perintah development
 
@@ -220,7 +292,7 @@ npm run db:generate
 npm run db:push
 ```
 
-Jalankan `db:push` jika ada perubahan `prisma/schema.prisma` atau migrasi skema baru. Tiap anggota tim sebaiknya memakai database development sendiri agar seed atau pengujian lokal tidak mengubah database rekan lain.
+Jalankan sinkronisasi skema hanya setelah meninjau perubahan dan memastikan `DATABASE_URL` menunjuk database development yang benar. Untuk database bersama, koordinasikan migrasi dengan tim terlebih dahulu. Tiap anggota sebaiknya memakai database development sendiri.
 
 ### Mengirim pekerjaan
 
